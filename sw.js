@@ -8,8 +8,8 @@
  * ⭐ 唯独 mp3 仍走缓存优先：657 条预合成发音内容基本不变，网络优先会拖慢跟读、白耗流量。
  *    改了 data.js 重跑 gen_audio.py 之后，bump 一次 CACHE 名即可整体换掉。
  */
-const CACHE = "magic-english-v67";
-const CORE = ["./", "./index.html", "./data.js", "./app.js", "./manifest.json", "./audio/manifest.js", "./audio/baibai/manifest.js", "./assets/baibai-base.png"];
+const CACHE = "magic-english-v68";
+const CORE = ["./", "./index.html", "./data.js", "./reading.js", "./app.js", "./manifest.json", "./audio/manifest.js", "./audio/baibai/manifest.js", "./assets/baibai-base.png"];
 const TIMEOUT = 1500;
 const isAudio = url => /\.mp3$/i.test(new URL(url).pathname);
 

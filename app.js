@@ -75,6 +75,8 @@ function defState() {
     history: {},   // 日期 -> {right, total, w, g, mins}
     bestExam: 0,   // 魔法大考最高分
     stageExams: {}, // 阶段测验：stageKey -> {best, passed, date}
+    readings: {},  // 英语阅读角：readingId -> {best, plays, passed}
+    readingTickets: 0, // 每通3篇发1张转盘券（防重复）
     gachaDup: 0     // 连续重复保护：4次重复后下一颗必出新卡
     ,designMinutes: 30, // 家长设定的每日自由设计时间（5/10/20/30分钟）
     designPlay: {date:"",used:0}, // 当日已使用的自由设计时间（秒）
@@ -87,6 +89,8 @@ S.daily = Object.assign(defState().daily, S.daily);
 S.pet = Object.assign(defState().pet, S.pet || {});
 S.pet.customOutfits = Array.isArray(S.pet.customOutfits) ? S.pet.customOutfits.slice(0, 20) : [];
 S.stageExams = Object.assign({}, S.stageExams || {});
+S.readings = Object.assign({}, S.readings || {});
+S.readingTickets = Number(S.readingTickets) || 0;
 S.designMinutes = [5,10,20,30].includes(Number(S.designMinutes)) ? Number(S.designMinutes) : 30;
 S.pet.wear = Object.assign(defState().pet.wear, S.pet.wear || {});
 /* 老伙伴存档只隐藏不删除学习/金币数据；首次升级时让白白以裸狗形象登场。 */
@@ -1082,6 +1086,7 @@ function renderHome() {
       <div style="flex:1"><div style="font-size:19px;font-weight:800;color:#7cc576">${mt.solid}</div><div style="font-size:11px;color:#b8a8c8">🏆 记牢了</div></div>
     </div>
     <div class="homeGrid">
+      <div class="card" id="homeReading"><div class="hIcon">📖</div><div class="hName">英语阅读角</div><div class="hSub">四上真题体裁 · 已过 ${enReadingMastered()}/${typeof EN_READINGS!=="undefined"?EN_READINGS.length:12}</div></div>
       <div class="card" id="homeReview"><div class="hIcon">📕</div><div class="hName">错词本</div><div class="hSub">${wc ? wc + " 个词等你消灭" : "干干净净，真棒！"}</div></div>
       <div class="card" id="homeAlbum"><div class="hIcon">🐶</div><div class="hName">白白收藏册</div><div class="hSub">已收集 ${Object.keys(S.stickers).length}/${STICKERS.length}</div></div>
       <div class="card" id="homeWheel"><div class="hIcon">🎡</div><div class="hName">幸运大转盘</div><div class="hSub">${S.tickets ? "有 " + S.tickets + " 张转盘券！" : "完成任务赢转盘券"}</div></div>
@@ -1121,6 +1126,7 @@ function renderHome() {
     };
   });
   $("#homeGo").onclick = () => go(() => renderUnit(cu), "map");
+  $("#homeReading").onclick = () => go(renderEnReadingList, "arcade");
   $("#homeReview").onclick = () => { if (wrongCount()) go(() => startReview()); else toast("错词本是空的，去玩游戏吧！"); };
   $("#homeAlbum").onclick = () => go(renderAlbum, "reward");
   $("#homeWheel").onclick = () => go(renderWheel, "reward");
@@ -2107,6 +2113,7 @@ function renderArcade() {
   const stg = stageExamInfo(learnedN);
   const dc = dueCount();
   const games = [
+    { icon: "📖", name: "英语阅读角（四上真题体裁）", sub: `已通关 ${enReadingMastered()}/${typeof EN_READINGS!=="undefined"?EN_READINGS.length:12} 篇 · 点句朗读 + T/F与细节定位`, fn: () => renderEnReadingList() },
     { icon: "📅", name: "今日复习", sub: dc ? "有 " + dc + " 个词到期了，趁还记得快复习！" : "今天没有到期的词，很棒！", fn: () => startDueReview() },
     { icon: "🎙️", name: "魔法回声（跟读）", sub: echoMode() === "sr" ? "对着手机大声读，自动给你打分" : echoMode() === "record" ? "录下自己的声音，和标准发音比一比" : "跟着标准发音大声读出来", fn: () => startEcho(unlockedSents().concat(ECHO_EXTRA)) },
     { icon: "🏆", name: "魔法大考", sub: learnedN < 8 ? "学会8个词后解锁" : "跨单元综合复习 · 最高 " + (S.bestExam || 0) + " 分", fn: () => startExam() },
@@ -3207,6 +3214,7 @@ function renderReport() {
       <div style="font-size:11px;color:#c0a8d0;margin-top:8px;line-height:1.7">
         每个学会的词按 1→2→4→7→15→30 天的间隔自动安排复习：按时复习答对就升一级、间隔拉长；答错打回1级重练。
         今天到期 <b style="color:#e8842d">${dueCount()}</b> 个词。
+        📖 英语阅读角已通关 <b style="color:#9b59b6">${enReadingMastered()}/${typeof EN_READINGS!=="undefined"?EN_READINGS.length:12}</b> 篇。
       </div>
     </div>
     <div class="card">
@@ -4282,6 +4290,136 @@ if ((S.pet.artModel || 0) < 3) {
 if (!S.pet.outfits) S.pet.outfits = [];
 if (!S.pet.worn) S.pet.worn = [];
 decayCare();         // 状态随天数自然回落（只会变淡，绝不惩罚）
+/* ================= 📖 英语阅读角（PEP 四上真题体裁短文） ================= */
+function enReadS(id) {
+  if (!S.readings[id]) S.readings[id] = { best: 0, plays: 0, passed: false };
+  return S.readings[id];
+}
+function enReadingMastered() {
+  return typeof EN_READINGS !== "undefined" ? EN_READINGS.filter(r => enReadS(r.id).passed).length : 0;
+}
+
+function renderEnReadingList() {
+  stopSpeak();
+  if (typeof EN_READINGS === "undefined") return;
+  const done = enReadingMastered();
+  const nextR = EN_READINGS.find(r => !enReadS(r.id).passed) || EN_READINGS[0];
+  $("#scr-reading").innerHTML = `
+    <div class="card" style="text-align:center;background:linear-gradient(135deg,#fff5fb,#eef4ff)">
+      <div style="font-size:18px;font-weight:800;color:#8a4fb0">📖 英语阅读角（四上真题体裁）</div>
+      <div style="font-size:12px;color:#8e7ba8;margin-top:4px;line-height:1.6">紧扣 PEP 四上 6 单元词汇：点句子听标准美音，做 True/False 与细节题，答完自动标黄原句依据！</div>
+      <div style="display:flex;justify-content:center;gap:18px;margin-top:10px;font-size:13px;color:#6d4aa0">
+        <span>已通关 <b>${done}/${EN_READINGS.length}</b> 篇</span>
+        <span>每通 3 篇送 🎟️ 1 张转盘券</span>
+      </div>
+    </div>
+    <button class="btn" id="enReadNextBtn" style="margin-bottom:12px">${nextR.icon} 推荐阅读：${esc(nextR.title)}（${esc(nextR.genre)}）→</button>
+    ${EN_READINGS.map(r => {
+      const st = enReadS(r.id);
+      return `<div class="card actRow" data-en-read="${r.id}">
+        <span class="aIcon">${r.icon}</span>
+        <span class="aName">${esc(r.title)}<span class="aSub">${esc(r.unit)} · ${esc(r.genre)} · ${st.plays ? `最好 ${st.best}/${r.qs.length}` : "未读"}</span></span>
+        <span class="aGo" style="color:${st.passed ? "#5fb85f" : ""}">${st.passed ? "✓" : "▶"}</span>
+      </div>`;
+    }).join("")}`;
+  $("#enReadNextBtn").onclick = () => go(() => startEnReading(nextR));
+  $$("#scr-reading [data-en-read]").forEach(c => c.onclick = () => {
+    const r = EN_READINGS.find(x => x.id === c.dataset.enRead);
+    if (r) go(() => startEnReading(r));
+  });
+  show("reading", "📖 英语阅读角");
+}
+
+function startEnReading(r) {
+  stopSpeak();
+  let qi = 0, score = 0, showZh = false;
+
+  function draw() {
+    if (qi >= r.qs.length) return finish();
+    const q = r.qs[qi];
+    $("#scr-readingPlay").innerHTML = `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <div><b style="font-size:16px;color:#7a4f9e">${r.icon} ${esc(r.title)}</b><div style="font-size:11px;color:#a08cb8">${esc(r.unit)} · ${esc(r.genre)}</div></div>
+          <button type="button" id="enToggleZh" style="border:1px solid #dcc8f2;background:#f9f4ff;color:#7a4f9e;border-radius:10px;padding:5px 9px;font-size:11px;font-weight:700;cursor:pointer">${showZh ? "隐藏中文" : "查看中文"}</button>
+        </div>
+        <div style="font-size:11px;color:#a08cb8;margin-bottom:6px">🔊 点按任意一句可听标准美音朗读：</div>
+        <div id="enReadLines">${r.lines.map((l, idx) => `
+          <div class="enReadLine" data-line="${idx}">
+            <div class="enReadEn">${idx + 1}. ${esc(l.en)} <span style="font-size:13px;opacity:.6">🔊</span></div>
+            ${showZh ? `<div class="enReadZh">${esc(l.zh)}</div>` : ""}
+          </div>`).join("")}
+        </div>
+      </div>
+      <div class="card">
+        <div style="font-size:12px;color:#9a82b5;margin-bottom:6px">第 ${qi + 1}/${r.qs.length} 题 · ${q.kind === "tf" ? "判断对错 (True / False)" : "回原文找细节"} · 已对 ${score}</div>
+        <div style="font-size:16px;font-weight:800;color:#5a3f78;margin-bottom:10px;line-height:1.5">${esc(q.q)}</div>
+        ${q.o.map((x, i) => `<button class="enReadOpt" data-opt="${i}">${String.fromCharCode(65 + i)}. ${esc(x)}</button>`).join("")}
+        <div id="enReadFb"></div>
+      </div>`;
+    show("readingPlay", "📖 " + r.title);
+
+    $("#enToggleZh").onclick = () => { showZh = !showZh; draw(); };
+    $$("#enReadLines .enReadLine").forEach(el => el.onclick = () => {
+      const idx = +el.dataset.line;
+      speak(r.lines[idx].en);
+    });
+    $$("#scr-readingPlay .enReadOpt").forEach(b => b.onclick = () => {
+      $$("#scr-readingPlay .enReadOpt").forEach(x => x.disabled = true);
+      const ok = +b.dataset.opt === q.a;
+      logAnswer(ok);
+      if (ok) { score++; b.classList.add("right"); sndRight(); confetti(5); }
+      else { b.classList.add("try"); $$("#scr-readingPlay .enReadOpt")[q.a].classList.add("right"); sndWrong(); }
+      const hitLine = $(`#enReadLines [data-line="${q.lineIdx}"]`);
+      if (hitLine) hitLine.classList.add("hit");
+      $("#enReadFb").innerHTML = `
+        <div style="margin-top:10px;padding:10px 12px;border-radius:12px;background:${ok ? "#eef9ee" : "#fff5e5"};color:${ok ? "#366c36" : "#8a6228"};font-size:13px;line-height:1.65">
+          <b>${ok ? "✅ 找准原句依据啦！" : "💡 原文依据已标黄（第 " + (q.lineIdx + 1) + " 句）："}</b><br>${esc(q.e)}
+        </div>
+        <button class="btn" id="enReadNextQ" style="margin-top:10px">${qi + 1 < r.qs.length ? "下一题 →" : "看阅读成绩 →"}</button>`;
+      $("#enReadNextQ").onclick = () => { stopSpeak(); qi++; draw(); };
+    });
+  }
+
+  function finish() {
+    stopSpeak();
+    const total = r.qs.length, pass = score >= Math.ceil(total * 0.75);
+    const st = enReadS(r.id);
+    st.plays++; st.best = Math.max(st.best, score);
+    if (pass && !st.passed) st.passed = true;
+    const coins = Math.max(6, score * 5);
+    addCoins(coins);
+    bumpDaily("g", 1);
+    const mastered = enReadingMastered();
+    let gotTicket = false;
+    const targetTickets = Math.floor(mastered / 3);
+    if (targetTickets > S.readingTickets) {
+      S.readingTickets = targetTickets;
+      addTicket(1, "英语阅读通关 " + mastered + " 篇");
+      gotTicket = true;
+    }
+    save(); sndWin(); confetti(pass ? 14 : 6);
+    const idx = EN_READINGS.indexOf(r);
+    const nextR = EN_READINGS[idx + 1] || null;
+    $("#scr-readingPlay").innerHTML = `
+      <div class="card" style="text-align:center">
+        <div style="font-size:48px">${pass ? "🏆" : "📖"}</div>
+        <div style="font-size:20px;font-weight:800;color:#8a4fb0;margin-top:6px">${pass ? "阅读通关！太棒了！" : "读完这一篇，下次一定全对！"}</div>
+        <div style="font-size:14px;color:#6f5788;margin:8px 0">《${esc(r.title)}》答对 <b>${score}/${total}</b> 题 · 🪙 +${coins} 金币${gotTicket ? " · 🎟️ +1 转盘券" : ""}</div>
+        <div style="font-size:12px;color:#a08cb8;margin-bottom:14px">本次阅读已计入今日游戏任务，累计通关 ${mastered}/${EN_READINGS.length} 篇</div>
+        <button class="btn" id="enReadAgain">再读一遍</button><div style="height:8px"></div>
+        ${nextR ? `<button class="btn ghost" id="enReadNextArticle">下一篇：${nextR.icon} ${esc(nextR.title)} ›</button><div style="height:8px"></div>` : ""}
+        <button class="btn ghost" id="enReadBack">返回英语阅读角</button>
+      </div>`;
+    show("readingPlay", "🎉 阅读结算");
+    $("#enReadAgain").onclick = () => startEnReading(r);
+    if ($("#enReadNextArticle")) $("#enReadNextArticle").onclick = () => startEnReading(nextR);
+    $("#enReadBack").onclick = () => go(renderEnReadingList, "arcade");
+  }
+
+  draw();
+}
+
 walletIn();          // 接入共享钱包（语文App赚的金币在这里也能花）
 const subjectCardsClaimed = claimSubjectCards();
 applyTheme();

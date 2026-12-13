@@ -25,16 +25,18 @@ VOICE_FILE = os.path.join(OUT, ".voice")
 
 os.makedirs(OUT, exist_ok=True)
 data_path = os.path.join(DIR, "data.js")
+reading_path = os.path.join(DIR, "reading.js")
 data = open(data_path, encoding="utf-8").read()
 # 五六年级内容用数据种子生成，不能只靠正则扫描源码；让 Node 执行唯一内容源后
-# 导出最终 UNITS/PHONICS，确保动态生成的词句也一定有音频。
+# 导出最终 UNITS/PHONICS/EN_READINGS，确保动态生成的词句和英语阅读短文也一定有音频。
 node_script = r'''
 const fs=require("fs"),vm=require("vm"),ctx={};vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(process.argv[1],"utf8"),ctx);
-const out=vm.runInContext(`({words:[...UNITS.flatMap(u=>u.words),...PHONICS.flatMap(p=>p.words)].map(x=>x.w),sents:UNITS.flatMap(u=>u.sents).map(x=>x.en)})`,ctx);
+if (process.argv[2] && fs.existsSync(process.argv[2])) vm.runInContext(fs.readFileSync(process.argv[2],"utf8"),ctx);
+const out=vm.runInContext(`({words:[...UNITS.flatMap(u=>u.words),...PHONICS.flatMap(p=>p.words)].map(x=>x.w),sents:[...UNITS.flatMap(u=>u.sents).map(x=>x.en),...(typeof EN_READINGS!=="undefined"?EN_READINGS.flatMap(r=>r.lines.map(l=>l.en)):[])]})`,ctx);
 process.stdout.write(JSON.stringify(out));
 '''
-resolved = json.loads(subprocess.check_output(["node", "-e", node_script, data_path], text=True))
+resolved = json.loads(subprocess.check_output(["node", "-e", node_script, data_path, reading_path], text=True))
 words = set(resolved["words"])
 sents = set(resolved["sents"])
 sents.add("Hello! I am your English pet.")                # 发音自检用

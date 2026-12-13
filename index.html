@@ -545,6 +545,13 @@ body.th-night .careBarWrap { background: #2a2348; }
 @media(max-width:480px){.smartRecommend{flex-wrap:wrap}.smartRecommend>span:nth-child(2){min-width:0}.smartRecommend .btn{flex:1 0 100%;width:100%!important}}
 .drawBoard{background:#e8e1ec;touch-action:none}.drawWorld{position:absolute;left:0;top:0;width:900px;height:900px;transform-origin:0 0;background-color:#fff;background-image:linear-gradient(#f3edf8 1px,transparent 1px),linear-gradient(90deg,#f3edf8 1px,transparent 1px);background-size:25px 25px;will-change:transform}.drawBoard canvas{position:absolute;inset:0;width:900px;height:900px}.drawBoard.is-panning{cursor:grabbing}.drawHint{z-index:3;color:#9e84b0;background:rgba(255,255,255,.84);border-radius:12px;padding:7px 10px;font-size:12px}.drawViewTools{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:8px 0}.drawViewTools button{border:0;border-radius:12px;padding:9px 4px;background:#eef5fb;color:#65758e;font-size:11px;font-weight:800}
 .unitCard,.albumCell,.decoCard,.outfitItem{content-visibility:auto;contain-intrinsic-size:180px}
+.enReadLine{padding:8px 10px;border-radius:12px;margin-bottom:6px;background:#faf6ff;border:1px solid #ede2fa;cursor:pointer;transition:background .2s}
+.enReadLine.hit{background:#fff3c8;border-color:#e5b24c}
+.enReadEn{font-size:15px;font-weight:700;color:#5a3f78;line-height:1.55}
+.enReadZh{font-size:12px;color:#9b86b3;margin-top:3px;line-height:1.5}
+.enReadOpt{display:block;width:100%;text-align:left;padding:11px 13px;margin:7px 0;border:2px solid #e6d7f5;border-radius:14px;background:#fff;color:#5a3f78;font-size:14px;font-weight:700;cursor:pointer}
+.enReadOpt.right{background:#e7f9e7;border-color:#6bc06b;color:#2e6f2e}
+.enReadOpt.try{background:#ffecec;border-color:#eb8686;color:#9c3e3e}
 </style>
 </head>
 <body>
@@ -566,6 +573,8 @@ body.th-night .careBarWrap { background: #2a2348; }
     <section id="scr-reward" class="screen"></section>
     <section id="scr-album" class="screen"></section>
     <section id="scr-arcade" class="screen"></section>
+    <section id="scr-reading" class="screen"></section>
+    <section id="scr-readingPlay" class="screen"></section>
     <section id="scr-wheel" class="screen"></section>
     <section id="scr-voucher" class="screen"></section>
     <section id="scr-parent" class="screen"></section>
@@ -598,6 +607,7 @@ body.th-night .careBarWrap { background: #2a2348; }
 <script src="audio/manifest.js"></script>
 <script src="audio/baibai/manifest.js"></script>
 <script src="data.js"></script>
+<script src="reading.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
