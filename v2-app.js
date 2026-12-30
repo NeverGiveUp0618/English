@@ -204,54 +204,60 @@
     const curRival = PK_RIVALS.find(r => r.id === rivalId) || PK_RIVALS[0];
 
     $("#sc-hub").innerHTML = `
-      <div class="bookBanner" id="openBookBtn">
-        <div class="bookCover"><b>${book}</b><small>PEP</small></div>
-        <div class="bookInfo">
-          <div class="bTitle">人教版 · ${BOOK_FULL[book] || book}</div>
-          <div class="bMeta">${esc(scopeText)}</div>
-        </div>
-        <button class="bookSwitch" type="button">换书 ▾</button>
-      </div>
-
-      <div class="panel" style="padding:18px 16px">
-        <button class="btnPrimary" id="btnStart" style="height:54px;font-size:17px;margin-bottom:14px">
-          ${playMode === "pk" ? `⚔️ 开始 ${book} 单词 PK（10 题）` : `⏱️ 开始 ${book} 极速计时（10 题）`}
-        </button>
-
-        <div class="seg" style="margin-bottom:10px">
-          <button class="${playMode === "pk" ? "on" : ""}" data-pm="pk">⚔️ PK 对战</button>
-          <button class="${playMode === "time" ? "on" : ""}" data-pm="time">⏱️ 极速计时</button>
-        </div>
-
-        <div class="seg col3" style="margin-bottom:${playMode === "pk" ? "10px" : "0"}">
-          <button class="${wordKind === "mix" ? "on" : ""}" data-wk="mix">混合</button>
-          <button class="${wordKind === "e2c" ? "on" : ""}" data-wk="e2c">英 → 汉</button>
-          <button class="${wordKind === "c2e" ? "on" : ""}" data-wk="c2e">汉 → 英</button>
-        </div>
-
-        ${playMode === "pk" ? `
-          <div class="setRow" style="padding:10px 2px 2px">
-            <div class="setLabel" style="font-size:13px;color:var(--ink-2)">当前对手：${curRival.avatar} ${curRival.name}（${curRival.desc}）</div>
-            <button class="bookSwitch" id="btnNextRival" type="button" style="height:30px;padding:0 10px;font-size:12px">换对手 ↻</button>
-          </div>
-        ` : ""}
-
-        ${wrongList.length ? `<button class="btnGhost" id="btnWrongDrill" style="margin-top:12px">📕 重练本册错词（${wrongList.length} 词）</button>` : ""}
-      </div>
-
-      <div class="panel">
-        <div class="panelHead"><h3>🏆 ${book} 极速排行榜</h3><span>Top 5</span></div>
-        ${ranks.length ? ranks.map((r, i) => `
-          <div class="rankRow">
-            <span class="rankNo ${i === 0 ? "top1" : ""}">${i + 1}</span>
-            <div>
-              <div class="rankAcc">${r.kindLabel}</div>
-              <div class="rankMeta">${r.date}</div>
+      <div class="hubSplit">
+        <div class="hubLeft">
+          <div class="bookBanner" id="openBookBtn">
+            <div class="bookCover"><b>${book}</b><small>PEP</small></div>
+            <div class="bookInfo">
+              <div class="bTitle">人教版 · ${BOOK_FULL[book] || book}</div>
+              <div class="bMeta">${esc(scopeText)}</div>
             </div>
-            <div class="rankPct">${r.right}/${r.total} 对</div>
-            <div class="rankTime">${r.sec.toFixed(1)}s</div>
+            <button class="bookSwitch" type="button">换书 ▾</button>
           </div>
-        `).join("") : `<div style="text-align:center;color:var(--ink-3);font-size:13px;padding:12px 0">完成一轮「极速计时」即可上榜</div>`}
+
+          <div class="panel" style="padding:18px 16px">
+            <button class="btnPrimary" id="btnStart" style="height:54px;font-size:17px;margin-bottom:14px">
+              ${playMode === "pk" ? `⚔️ 开始 ${book} 单词 PK（10 题）` : `⏱️ 开始 ${book} 极速计时（10 题）`}
+            </button>
+
+            <div>
+              <div class="seg" style="margin-bottom:10px">
+                <button class="${playMode === "pk" ? "on" : ""}" data-pm="pk">⚔️ PK 对战</button>
+                <button class="${playMode === "time" ? "on" : ""}" data-pm="time">⏱️ 极速计时</button>
+              </div>
+
+              <div class="seg col3" style="margin-bottom:${playMode === "pk" ? "10px" : "0"}">
+                <button class="${wordKind === "mix" ? "on" : ""}" data-wk="mix">混合</button>
+                <button class="${wordKind === "e2c" ? "on" : ""}" data-wk="e2c">英 → 汉</button>
+                <button class="${wordKind === "c2e" ? "on" : ""}" data-wk="c2e">汉 → 英</button>
+              </div>
+
+              ${playMode === "pk" ? `
+                <div class="setRow" style="padding:10px 2px 2px">
+                  <div class="setLabel" style="font-size:13px;color:var(--ink-2)">当前对手：${curRival.avatar} ${curRival.name}（${curRival.desc}）</div>
+                  <button class="bookSwitch" id="btnNextRival" type="button" style="height:30px;padding:0 10px;font-size:12px">换对手 ↻</button>
+                </div>
+              ` : ""}
+
+              ${wrongList.length ? `<button class="btnGhost" id="btnWrongDrill" style="margin-top:12px">📕 重练本册错词（${wrongList.length} 词）</button>` : ""}
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panelHead"><h3>🏆 ${book} 极速排行榜</h3><span>Top 5</span></div>
+          ${ranks.length ? ranks.map((r, i) => `
+            <div class="rankRow">
+              <span class="rankNo ${i === 0 ? "top1" : ""}">${i + 1}</span>
+              <div>
+                <div class="rankAcc">${r.kindLabel}</div>
+                <div class="rankMeta">${r.date}</div>
+              </div>
+              <div class="rankPct">${r.right}/${r.total} 对</div>
+              <div class="rankTime">${r.sec.toFixed(1)}s</div>
+            </div>
+          `).join("") : `<div style="text-align:center;color:var(--ink-3);font-size:13px;padding:24px 0">完成一轮「极速计时」即可上榜</div>`}
+        </div>
       </div>
     `;
 
@@ -423,7 +429,7 @@
       gained = 10;
     }
 
-    // 答对直接在正确选项按钮上跳出加分，极速自动下一题
+    // 答对直接在正确选项正中大号上升渐隐，完整走完动画再切下一题
     if (ok && gained > 0) {
       const rightBtn = $("#optWrap").querySelector(`[data-i="${choice}"]`);
       if (rightBtn) {
@@ -438,7 +444,7 @@
       if (!playState || playState.idx !== ps.idx) return;
       ps.idx++;
       renderQuestion();
-    }, ok ? 380 : 650);
+    }, ok ? 680 : 760);
   }
 
   function renderDone() {

@@ -46,7 +46,8 @@ body {
 }
 
 #app { height: 100%; display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; position: relative; }
-@media (min-width: 521px) { #app { max-width: 680px; } }
+@media (min-width: 521px) { #app { max-width: 720px; } }
+@media (min-width: 768px) { #app { max-width: 1120px; padding: 0 20px; } }
 
 /* ---- 顶栏（极简三段对齐） ---- */
 .topbar {
@@ -265,15 +266,17 @@ body {
   cursor: pointer; transition: .12s; box-shadow: var(--shadow-sm);
 }
 .popScore {
-  position: absolute; top: -10px; right: 10px; pointer-events: none; z-index: 9;
-  font-size: 15px; font-weight: 900; color: #fff; background: #2f9e44;
-  padding: 2px 8px; border-radius: 12px; box-shadow: 0 4px 10px rgba(47,158,68,.35);
-  animation: scorePop .42s cubic-bezier(.18,.89,.32,1.28) forwards;
+  position: absolute; left: 50%; top: 50%; pointer-events: none; z-index: 30;
+  font-size: 30px; font-weight: 900; letter-spacing: .5px;
+  color: #27a844;
+  text-shadow: 0 2px 0 #fff, 0 -2px 0 #fff, 2px 0 0 #fff, -2px 0 0 #fff, 0 6px 14px rgba(39,168,68,.35);
+  animation: scoreRise .66s cubic-bezier(.16, .84, .32, 1) forwards;
 }
-@keyframes scorePop {
-  0% { opacity: 0; transform: translateY(8px) scale(.75); }
-  35% { opacity: 1; transform: translateY(-6px) scale(1.08); }
-  100% { opacity: 0; transform: translateY(-18px) scale(.95); }
+@keyframes scoreRise {
+  0%   { opacity: 0; transform: translate(-50%, -10%) scale(.7); }
+  22%  { opacity: 1; transform: translate(-50%, -55%) scale(1.16); }
+  65%  { opacity: 1; transform: translate(-50%, -115%) scale(1.02); }
+  100% { opacity: 0; transform: translate(-50%, -165%) scale(.94); }
 }
 .optBtn:active { transform: scale(.97); }
 .optBtn.right { background: var(--ok); color: #fff; border-color: var(--ok); box-shadow: 0 4px 12px rgba(62,163,92,.28); }
@@ -331,6 +334,37 @@ body {
   flex: none; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line);
   background: #fff; color: #7e44a3; font-size: 14px; cursor: pointer;
 }
+
+/* ---- 平板横屏专属布局（>=768px：左右双栏一屏平铺、大弹窗选书、超大PK舞台） ---- */
+.hubSplit { display: block; }
+@media (min-width: 768px) {
+  .topbar { height: 52px; padding-left: 4px; padding-right: 4px; }
+  #screens { padding: 6px 4px 18px; }
+  .hubSplit {
+    display: grid; grid-template-columns: 1.25fr 1fr; gap: 18px; align-items: stretch;
+  }
+  .hubSplit .panel { margin-bottom: 0; height: 100%; display: flex; flex-direction: column; }
+  .hubLeft { display: flex; flex-direction: column; gap: 14px; }
+  .hubLeft .bookBanner { margin-bottom: 0; }
+  .hubLeft .panel { flex: 1; justify-content: space-between; }
+
+  /* 选书改为居中宽弹窗 */
+  .sheetMask { align-items: center; padding: 24px; }
+  .sheet { max-width: 760px; border-radius: 24px; padding: 22px 24px; }
+  .bookGrid { grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .unitGrid { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+  /* PK 舞台加宽能量柱与大号题目/按钮 */
+  .pkArena { grid-template-columns: 52px 1fr 52px; gap: 18px; }
+  .meterNum { font-size: 16px; margin-bottom: 8px; }
+  .meterTrack { width: 20px; border-radius: 10px; }
+  .meterFill { border-radius: 10px; }
+  .meterTag { font-size: 13px; margin-top: 8px; }
+  .promptWord { font-size: 46px; }
+  .optGrid { gap: 16px; }
+  .optBtn { min-height: 118px; font-size: 22px; border-radius: 20px; }
+  .popScore { font-size: 36px; }
+}
 </style>
 </head>
 <body>
@@ -357,7 +391,7 @@ body {
   </div>
 </div>
 
-<script src="data.js?v=72"></script>
-<script src="v2-app.js?v=72"></script>
+<script src="data.js?v=73"></script>
+<script src="v2-app.js?v=73"></script>
 </body>
 </html>
