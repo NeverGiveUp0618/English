@@ -71,10 +71,11 @@ body {
   font-size: 12.5px; font-weight: 800; color: #c77e1a;
 }
 
-/* ---- 主滚动区 ---- */
-#screens { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 6px 16px 28px; }
+/* ---- 主区 ---- */
+#screens { flex: 1 1 auto; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 6px 16px 24px; display: flex; flex-direction: column; }
 .screen { display: none; animation: fadeIn .18s ease; }
 .screen.on { display: block; }
+#sc-play.on { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
 @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
 /* ---- 统一卡片 ---- */
@@ -240,23 +241,26 @@ body {
 .hudMid .tStep { font-size: 11px; font-weight: 700; color: var(--ink-3); margin-top: 1px; }
 
 .promptCard {
-  background: var(--surface); border-radius: var(--radius-lg); padding: 26px 16px 22px;
-  text-align: center; box-shadow: var(--shadow-md); margin-bottom: 14px;
+  flex: 1 1 auto; min-height: 180px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: var(--surface); border-radius: var(--radius-lg); padding: 24px 16px;
+  text-align: center; box-shadow: var(--shadow-md); margin-bottom: 0;
 }
-.promptTag { font-size: 12px; font-weight: 700; color: var(--ink-3); margin-bottom: 10px; }
-.promptWord { font-size: 30px; font-weight: 900; color: var(--ink); line-height: 1.3; letter-spacing: .3px; }
+.promptTag { font-size: 12.5px; font-weight: 700; color: var(--ink-3); margin-bottom: 12px; }
+.promptWord { font-size: 34px; font-weight: 900; color: var(--ink); line-height: 1.3; letter-spacing: .4px; }
 .speakBtn {
   margin-top: 12px; height: 32px; padding: 0 14px; border-radius: 16px;
   border: 1.5px solid #e9d6f5; background: #faf5fd; color: #7e44a3;
   font-size: 12.5px; font-weight: 700; cursor: pointer;
 }
 
-.optGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.optGrid { flex: 0 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .optBtn {
   position: relative; overflow: visible;
-  min-height: 62px; padding: 12px 10px; border-radius: 16px;
-  border: 2px solid rgba(185, 152, 214, 0.28); background: var(--surface);
-  font-size: 16px; font-weight: 800; color: var(--ink);
+  min-height: 104px; padding: 14px 12px; border-radius: 18px;
+  border: 2px solid rgba(185, 152, 214, 0.30); border-bottom-width: 4px;
+  background: var(--surface);
+  font-size: 18px; font-weight: 800; color: var(--ink);
   display: flex; align-items: center; justify-content: center; text-align: center;
   cursor: pointer; transition: .12s; box-shadow: var(--shadow-sm);
 }
@@ -285,15 +289,16 @@ body {
 .flashMsg.ok { background: var(--ok-bg); color: var(--ok); }
 .flashMsg.no { background: var(--err-bg); color: var(--err); }
 
-/* ---- PK 左右双侧垂直得分能量柱（余光一眼对比高低） ---- */
-.pkArena { display: grid; grid-template-columns: 32px 1fr 32px; gap: 10px; align-items: stretch; }
-.pkArena.solo { display: block; }
-.meterCol { display: flex; flex-direction: column; align-items: center; padding: 2px 0; }
-.meterNum { font-size: 12px; font-weight: 900; color: #c44d8f; margin-bottom: 5px; line-height: 1; }
+/* ---- PK 左右双侧垂直得分能量柱（整屏撑满，重心稳、下半区饱满） ---- */
+.pkArena { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 32px 1fr 32px; gap: 10px; align-items: stretch; padding-bottom: 4px; }
+.pkArena.solo { display: flex; flex-direction: column; }
+.pkCenterCol { display: flex; flex-direction: column; gap: 14px; height: 100%; min-height: 0; }
+.meterCol { display: flex; flex-direction: column; align-items: center; height: 100%; padding: 2px 0; }
+.meterNum { font-size: 12.5px; font-weight: 900; color: #c44d8f; margin-bottom: 6px; line-height: 1; }
 .meterCol.rival .meterNum { color: #6d7c9c; }
 .meterTrack {
-  flex: 1; width: 14px; min-height: 240px; border-radius: 7px;
-  background: rgba(168, 124, 240, 0.14); position: relative; overflow: hidden;
+  flex: 1; width: 15px; min-height: 200px; border-radius: 8px;
+  background: rgba(168, 124, 240, 0.16); position: relative; overflow: hidden;
   box-shadow: inset 0 1px 4px rgba(100, 70, 140, 0.14);
 }
 .meterFill {
@@ -352,7 +357,7 @@ body {
   </div>
 </div>
 
-<script src="data.js?v=70"></script>
-<script src="v2-app.js?v=70"></script>
+<script src="data.js?v=71"></script>
+<script src="v2-app.js?v=71"></script>
 </body>
 </html>
