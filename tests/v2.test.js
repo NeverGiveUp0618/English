@@ -14,8 +14,8 @@ function ok(cond, msg) {
   else { fail++; console.error("FAIL:", msg); }
 }
 
-ok(html.includes('v2-app.js?v=71') && html.includes('data.js?v=71'), "index.html 引入 ?v=71 脚本");
-ok(swJs.includes('english-wordpk-v71') && swJs.includes('./v2-app.js?v=71'), "sw.js 版本与预缓存一致");
+ok(html.includes('v2-app.js?v=72') && html.includes('data.js?v=72'), "index.html 引入 ?v=72 脚本");
+ok(swJs.includes('english-wordpk-v72') && swJs.includes('./v2-app.js?v=72'), "sw.js 版本与预缓存一致");
 ok(html.includes("#ffe8f3") && html.includes("#ff8dbd"), "保留粉紫少女风主题色");
 ok(!html.includes("audio/manifest.js"), "已移除音频依赖，专注高速刷词");
 

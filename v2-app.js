@@ -201,6 +201,8 @@
     const ranks = (V2.ranksByBook[book] || []).slice(0, 5);
     const scopeText = curUnitObj ? `${curUnitObj.num} ${curUnitObj.zh} · ${pool.length} 词` : `全部 ${units.length} 个单元 · ${pool.length} 词`;
 
+    const curRival = PK_RIVALS.find(r => r.id === rivalId) || PK_RIVALS[0];
+
     $("#sc-hub").innerHTML = `
       <div class="bookBanner" id="openBookBtn">
         <div class="bookCover"><b>${book}</b><small>PEP</small></div>
@@ -208,39 +210,33 @@
           <div class="bTitle">人教版 · ${BOOK_FULL[book] || book}</div>
           <div class="bMeta">${esc(scopeText)}</div>
         </div>
-        <button class="bookSwitch" type="button">切换教材 ▾</button>
+        <button class="bookSwitch" type="button">换书 ▾</button>
       </div>
 
-      <div class="panel">
-        <div class="seg">
+      <div class="panel" style="padding:18px 16px">
+        <button class="btnPrimary" id="btnStart" style="height:54px;font-size:17px;margin-bottom:14px">
+          ${playMode === "pk" ? `⚔️ 开始 ${book} 单词 PK（10 题）` : `⏱️ 开始 ${book} 极速计时（10 题）`}
+        </button>
+
+        <div class="seg" style="margin-bottom:10px">
           <button class="${playMode === "pk" ? "on" : ""}" data-pm="pk">⚔️ PK 对战</button>
           <button class="${playMode === "time" ? "on" : ""}" data-pm="time">⏱️ 极速计时</button>
         </div>
 
-        <div class="seg col3">
-          <button class="${wordKind === "mix" ? "on" : ""}" data-wk="mix">混合出题</button>
-          <button class="${wordKind === "e2c" ? "on" : ""}" data-wk="e2c">英选汉</button>
-          <button class="${wordKind === "c2e" ? "on" : ""}" data-wk="c2e">汉选英</button>
+        <div class="seg col3" style="margin-bottom:${playMode === "pk" ? "10px" : "0"}">
+          <button class="${wordKind === "mix" ? "on" : ""}" data-wk="mix">混合</button>
+          <button class="${wordKind === "e2c" ? "on" : ""}" data-wk="e2c">英 → 汉</button>
+          <button class="${wordKind === "c2e" ? "on" : ""}" data-wk="c2e">汉 → 英</button>
         </div>
 
         ${playMode === "pk" ? `
-          <div class="panelHead" style="margin-bottom:8px"><h3>选择对手</h3><span>胜场 ${V2.pkStats.win}/${V2.pkStats.total}</span></div>
-          <div class="rivalGrid">
-            ${PK_RIVALS.map(r => `
-              <div class="rvCard ${rivalId === r.id ? "on" : ""}" data-rv="${r.id}">
-                <div class="rvIco">${r.avatar}</div>
-                <b>${r.name}</b>
-                <small>${r.desc}</small>
-              </div>
-            `).join("")}
+          <div class="setRow" style="padding:10px 2px 2px">
+            <div class="setLabel" style="font-size:13px;color:var(--ink-2)">当前对手：${curRival.avatar} ${curRival.name}（${curRival.desc}）</div>
+            <button class="bookSwitch" id="btnNextRival" type="button" style="height:30px;padding:0 10px;font-size:12px">换对手 ↻</button>
           </div>
         ` : ""}
 
-        <button class="btnPrimary" id="btnStart">
-          ${playMode === "pk" ? `⚔️ 开始 ${book} 单词 PK（10 题）` : `⏱️ 开始 ${book} 极速计时（10 题）`}
-        </button>
-
-        ${wrongList.length ? `<button class="btnGhost" id="btnWrongDrill" style="margin-top:10px">📕 重练本册错词（${wrongList.length} 词）</button>` : ""}
+        ${wrongList.length ? `<button class="btnGhost" id="btnWrongDrill" style="margin-top:12px">📕 重练本册错词（${wrongList.length} 词）</button>` : ""}
       </div>
 
       <div class="panel">
@@ -262,7 +258,12 @@
     $("#openBookBtn").onclick = openBookSheet;
     $("#sc-hub").querySelectorAll("[data-pm]").forEach(b => b.onclick = () => { playMode = b.dataset.pm; renderHub(); });
     $("#sc-hub").querySelectorAll("[data-wk]").forEach(b => b.onclick = () => { wordKind = b.dataset.wk; renderHub(); });
-    $("#sc-hub").querySelectorAll("[data-rv]").forEach(c => c.onclick = () => { rivalId = c.dataset.rv; renderHub(); });
+    const nr = $("#btnNextRival");
+    if (nr) nr.onclick = () => {
+      const idx = PK_RIVALS.findIndex(r => r.id === rivalId);
+      rivalId = PK_RIVALS[(idx + 1) % PK_RIVALS.length].id;
+      renderHub();
+    };
     $("#btnStart").onclick = () => startSession(false);
     const wd = $("#btnWrongDrill");
     if (wd) wd.onclick = () => startSession(true);
