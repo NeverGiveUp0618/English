@@ -14,8 +14,8 @@ function ok(cond, msg) {
   else { fail++; console.error("FAIL:", msg); }
 }
 
-ok(html.includes('v2-app.js?v=74') && html.includes('data.js?v=74'), "index.html 引入 ?v=74 脚本");
-ok(swJs.includes('english-wordpk-v74') && swJs.includes('./v2-app.js?v=74'), "sw.js 版本与预缓存一致");
+ok(html.includes('v2-app.js?v=75') && html.includes('data.js?v=75'), "index.html 引入 ?v=75 脚本");
+ok(swJs.includes('english-wordpk-v75') && swJs.includes('./v2-app.js?v=75'), "sw.js 版本与预缓存一致");
 ok(html.includes("#ffe8f3") && html.includes("#ff8dbd"), "保留粉紫少女风主题色");
 ok(!html.includes("audio/manifest.js"), "已移除音频依赖，专注高速刷词");
 
@@ -31,8 +31,10 @@ window.localStorage.setItem("sharedWallet_v1", JSON.stringify({ coins: 80, ticke
 
 const origSetTimeout = window.setTimeout;
 let pendingNext = null;
+let matchQueue = [];
 window.setTimeout = (fn, ms) => {
-  if (ms === 680 || ms === 760) { pendingNext = fn; return 999; }
+  if (ms === 820 || ms === 950) { pendingNext = fn; return 999; }
+  if (ms === 1100 || ms === 550) { matchQueue.push(fn); return 998; }
   return origSetTimeout(fn, ms);
 };
 
@@ -53,14 +55,17 @@ document.querySelector('[data-sb="四上"]').click();
 document.querySelector("#sheetDone").click();
 ok(!document.querySelector("#bookSheet").classList.contains("on"), "选书抽屉关闭");
 
-// 完成一轮 PK：验证双侧垂直得分柱 + 极速自动下一题 + 结算页复盘
+// 完成一轮 PK：验证在线匹配动画 + 双侧垂直得分柱 + 亮出对手所选答案 + 结算页复盘
 document.querySelector("#btnStart").click();
+ok(document.querySelector("#sc-play").textContent.includes("正在寻找"), "PK 启动在线匹配对手动画");
+while (matchQueue.length) { const fn = matchQueue.shift(); fn(); }
 for (let i = 0; i < 10; i++) {
   ok(!!document.querySelector("#myBar") && !!document.querySelector("#rvBar"), `PK 第 ${i + 1} 题存在左右双侧垂直得分柱`);
   const btns = document.querySelectorAll("#optWrap .optBtn");
   ok(btns.length === 4, `PK 第 ${i + 1} 题有4个选项`);
   pendingNext = null;
   btns[0].click();
+  ok(!!document.querySelector(".rvPick"), `PK 第 ${i + 1} 题答完立刻亮出对手所选答案`);
   ok(typeof pendingNext === "function", `PK 第 ${i + 1} 题触发极速自动下一题`);
   pendingNext();
 }
@@ -68,7 +73,7 @@ ok(document.querySelector("#sc-play").textContent.includes("最终比分"), "PK 
 ok(document.querySelector("#sc-play").textContent.includes("本轮单词复盘与解析"), "PK 结算页集中展示复盘与解析");
 ok(api.loadWallet().coins > 80, "PK 完成后共享钱包金币增加");
 
-// 计时赛
+// 计时赛 + 验证 29 人排行榜与个人排位显示
 document.querySelector("#btnBackHub").click();
 document.querySelector('[data-pm="time"]').click();
 document.querySelector("#btnStart").click();
@@ -78,6 +83,9 @@ for (let i = 0; i < 10; i++) {
   pendingNext();
 }
 ok(document.querySelector("#sc-play").textContent.includes("四上 冲刺完成"), "计时赛结算正常");
+document.querySelector("#btnBackHub").click();
+ok(document.querySelector("#sc-hub").textContent.includes("29 人在榜"), "排行榜含 28 位同学+自己共 29 人");
+ok(document.querySelector("#sc-hub").textContent.includes("我的排名：第"), "排行榜高亮显示我的排名位置");
 
 // 旧版存档完整保留
 const saved = JSON.parse(window.localStorage.getItem("magicEnglish_v1"));

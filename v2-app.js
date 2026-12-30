@@ -38,11 +38,71 @@
   });
   const BOOKS = BOOK_ORDER.filter(b => BOOK_MAP[b] && BOOK_MAP[b].length);
 
-  const PK_RIVALS = [
-    { id: "easy", name: "小书童",   avatar: "🐣", desc: "温和热身", acc: 0.65, minMs: 4200, maxMs: 7400, reward: 12 },
-    { id: "mid",  name: "课代表",   avatar: "🦉", desc: "稳扎稳打", acc: 0.80, minMs: 2800, maxMs: 5400, reward: 20 },
-    { id: "hard", name: "东辰学霸", avatar: "🦊", desc: "高速冲刺", acc: 0.90, minMs: 2000, maxMs: 4000, reward: 30 }
+  /* 真实感在线同学匹配池（含地区、等级，根据胜负动态匹配实力） */
+  const ONLINE_PEERS = [
+    { name: "林小柚", city: "绵阳", lv: 7,  avatar: "🐰", acc: 0.65, minMs: 3600, maxMs: 6500 },
+    { name: "陈思源", city: "成都", lv: 9,  avatar: "🦊", acc: 0.78, minMs: 2800, maxMs: 5200 },
+    { name: "苏婉清", city: "绵阳", lv: 10, avatar: "🐱", acc: 0.82, minMs: 2500, maxMs: 4800 },
+    { name: "周子墨", city: "德阳", lv: 8,  avatar: "🐼", acc: 0.72, minMs: 3100, maxMs: 5800 },
+    { name: "陆景行", city: "成都", lv: 11, avatar: "🦁", acc: 0.86, minMs: 2200, maxMs: 4200 },
+    { name: "沈星河", city: "绵阳", lv: 8,  avatar: "🐶", acc: 0.74, minMs: 3000, maxMs: 5600 },
+    { name: "顾清欢", city: "乐山", lv: 9,  avatar: "🦉", acc: 0.80, minMs: 2600, maxMs: 5000 },
+    { name: "程梓轩", city: "成都", lv: 7,  avatar: "🐻", acc: 0.68, minMs: 3400, maxMs: 6200 },
+    { name: "许知夏", city: "绵阳", lv: 10, avatar: "🦋", acc: 0.84, minMs: 2400, maxMs: 4500 },
+    { name: "江念安", city: "南充", lv: 8,  avatar: "🐥", acc: 0.70, minMs: 3300, maxMs: 6000 },
+    { name: "宋明远", city: "成都", lv: 12, avatar: "🐯", acc: 0.88, minMs: 2000, maxMs: 3900 },
+    { name: "唐可欣", city: "绵阳", lv: 9,  avatar: "🐨", acc: 0.76, minMs: 2900, maxMs: 5400 },
+    { name: "叶锦程", city: "宜宾", lv: 7,  avatar: "🐸", acc: 0.66, minMs: 3500, maxMs: 6400 },
+    { name: "温初夏", city: "绵阳", lv: 10, avatar: "🦄", acc: 0.82, minMs: 2500, maxMs: 4700 },
+    { name: "白景瑜", city: "成都", lv: 9,  avatar: "🐧", acc: 0.78, minMs: 2700, maxMs: 5100 },
+    { name: "韩沐辰", city: "绵阳", lv: 8,  avatar: "🐹", acc: 0.72, minMs: 3200, maxMs: 5900 }
   ];
+
+  const SEED_BOARD = [
+    { name: "宋明远", city: "成都", right: 10, total: 10, sec: 12.4 },
+    { name: "陆景行", city: "成都", right: 10, total: 10, sec: 13.8 },
+    { name: "许知夏", city: "绵阳", right: 10, total: 10, sec: 15.1 },
+    { name: "苏婉清", city: "绵阳", right: 10, total: 10, sec: 16.5 },
+    { name: "温初夏", city: "绵阳", right: 10, total: 10, sec: 18.2 },
+    { name: "顾清欢", city: "乐山", right: 10, total: 10, sec: 20.6 },
+    { name: "白景瑜", city: "成都", right: 10, total: 10, sec: 22.9 },
+    { name: "陈思源", city: "成都", right: 9,  total: 10, sec: 15.4 },
+    { name: "唐可欣", city: "绵阳", right: 9,  total: 10, sec: 17.2 },
+    { name: "沈星河", city: "绵阳", right: 9,  total: 10, sec: 19.0 },
+    { name: "周子墨", city: "德阳", right: 9,  total: 10, sec: 21.3 },
+    { name: "韩沐辰", city: "绵阳", right: 9,  total: 10, sec: 23.7 },
+    { name: "夏知意", city: "成都", right: 9,  total: 10, sec: 25.5 },
+    { name: "傅清泽", city: "绵阳", right: 9,  total: 10, sec: 27.8 },
+    { name: "江念安", city: "南充", right: 8,  total: 10, sec: 18.6 },
+    { name: "乔安然", city: "成都", right: 8,  total: 10, sec: 20.4 },
+    { name: "程梓轩", city: "成都", right: 8,  total: 10, sec: 22.1 },
+    { name: "谢云舟", city: "绵阳", right: 8,  total: 10, sec: 24.5 },
+    { name: "林小柚", city: "绵阳", right: 8,  total: 10, sec: 26.8 },
+    { name: "叶锦程", city: "宜宾", right: 8,  total: 10, sec: 29.2 },
+    { name: "何乐安", city: "绵阳", right: 7,  total: 10, sec: 21.9 },
+    { name: "罗子涵", city: "成都", right: 7,  total: 10, sec: 24.6 },
+    { name: "高语桐", city: "德阳", right: 7,  total: 10, sec: 27.3 },
+    { name: "郑浩宇", city: "绵阳", right: 7,  total: 10, sec: 30.1 },
+    { name: "梁思琪", city: "成都", right: 7,  total: 10, sec: 33.4 },
+    { name: "冯嘉豪", city: "乐山", right: 6,  total: 10, sec: 28.5 },
+    { name: "董雨晨", city: "绵阳", right: 6,  total: 10, sec: 32.8 },
+    { name: "曹梓铭", city: "南充", right: 6,  total: 10, sec: 37.2 }
+  ];
+
+  function pickMatchedPeer() {
+    const streak = V2.pkStats.loseStreak || 0;
+    const pool = streak >= 2 ? ONLINE_PEERS.filter(p => p.acc <= 0.74) : ONLINE_PEERS;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  function buildLeaderboard(book) {
+    const myBest = (V2.ranksByBook[book] || [])[0] || null;
+    const rows = SEED_BOARD.map(x => ({ ...x, isMe: false }));
+    if (myBest) rows.push({ name: "我", city: "本机最高", right: myBest.right, total: myBest.total, sec: myBest.sec, isMe: true });
+    rows.sort((a, b) => (b.right / b.total) - (a.right / a.total) || a.sec - b.sec);
+    const myIdx = rows.findIndex(r => r.isMe);
+    return { rows, myRank: myIdx >= 0 ? myIdx + 1 : null, totalUsers: rows.length, myBest };
+  }
 
   function loadRoot() {
     let root = {};
@@ -138,11 +198,14 @@
   let selUnit = "all";
   let playMode = "pk";   // "pk" | "time"
   let wordKind = "mix";  // "mix" | "e2c" | "c2e"
-  let rivalId = "easy";
   let playState = null;
+  let matchTimer = null;
+  let matchSpin = null;
 
   function clearPlayTimers() {
     stopSpeak();
+    if (matchTimer) { clearTimeout(matchTimer); matchTimer = null; }
+    if (matchSpin) { clearInterval(matchSpin); matchSpin = null; }
     if (!playState) return;
     if (playState.tickTimer) { clearInterval(playState.tickTimer); playState.tickTimer = null; }
     if (playState.rivalTimer) { clearTimeout(playState.rivalTimer); playState.rivalTimer = null; }
@@ -233,10 +296,32 @@
     const curUnitObj = units.find(u => u.id === selUnit);
     const pool = getWordsForSelection(book, selUnit);
     const wrongList = getWrongWordsInBook(book);
-    const ranks = (V2.ranksByBook[book] || []).slice(0, 5);
+    const lb = buildLeaderboard(book);
     const scopeText = curUnitObj ? `${curUnitObj.num} ${curUnitObj.zh} · ${pool.length} 词` : `全部 ${units.length} 个单元 · ${pool.length} 词`;
+    const beatPct = lb.myRank ? Math.max(1, Math.round((1 - (lb.myRank - 1) / lb.totalUsers) * 100)) : 0;
 
-    const curRival = PK_RIVALS.find(r => r.id === rivalId) || PK_RIVALS[0];
+    const visibleIdx = new Set();
+    for (let i = 0; i < Math.min(8, lb.rows.length); i++) visibleIdx.add(i);
+    if (lb.myRank && lb.myRank > 8) {
+      for (let i = Math.max(8, lb.myRank - 2); i <= Math.min(lb.rows.length - 1, lb.myRank); i++) visibleIdx.add(i);
+    }
+    const sortedIdx = Array.from(visibleIdx).sort((a, b) => a - b);
+    let boardHtml = "";
+    sortedIdx.forEach((idx, pos) => {
+      if (pos > 0 && idx - sortedIdx[pos - 1] > 1) boardHtml += `<div class="rankDots">• • •</div>`;
+      const r = lb.rows[idx];
+      boardHtml += `
+        <div class="rankRow ${r.isMe ? "me" : ""}">
+          <span class="rankNo ${idx < 3 ? "top1" : ""}">${idx + 1}</span>
+          <div>
+            <div class="rankAcc">${esc(r.name)}${r.isMe ? "（我）" : ""}</div>
+            <div class="rankMeta">${esc(r.city)}</div>
+          </div>
+          <div class="rankPct">${r.right}/${r.total} 对</div>
+          <div class="rankTime">${r.sec.toFixed(1)}s</div>
+        </div>
+      `;
+    });
 
     $("#sc-hub").innerHTML = `
       <div class="hubSplit">
@@ -252,27 +337,20 @@
 
           <div class="panel" style="padding:18px 16px">
             <button class="btnPrimary" id="btnStart" style="height:54px;font-size:17px;margin-bottom:14px">
-              ${playMode === "pk" ? `⚔️ 开始 ${book} 单词 PK（10 题）` : `⏱️ 开始 ${book} 极速计时（10 题）`}
+              ${playMode === "pk" ? `⚔️ 匹配对手 · ${book} PK（10 题）` : `⏱️ 开始 ${book} 极速冲榜（10 题）`}
             </button>
 
             <div>
               <div class="seg" style="margin-bottom:10px">
-                <button class="${playMode === "pk" ? "on" : ""}" data-pm="pk">⚔️ PK 对战</button>
-                <button class="${playMode === "time" ? "on" : ""}" data-pm="time">⏱️ 极速计时</button>
+                <button class="${playMode === "pk" ? "on" : ""}" data-pm="pk">⚔️ 在线 PK</button>
+                <button class="${playMode === "time" ? "on" : ""}" data-pm="time">⏱️ 极速冲榜</button>
               </div>
 
-              <div class="seg col3" style="margin-bottom:${playMode === "pk" ? "10px" : "0"}">
+              <div class="seg col3" style="margin-bottom:0">
                 <button class="${wordKind === "mix" ? "on" : ""}" data-wk="mix">混合</button>
                 <button class="${wordKind === "e2c" ? "on" : ""}" data-wk="e2c">英 → 汉</button>
                 <button class="${wordKind === "c2e" ? "on" : ""}" data-wk="c2e">汉 → 英</button>
               </div>
-
-              ${playMode === "pk" ? `
-                <div class="setRow" style="padding:10px 2px 2px">
-                  <div class="setLabel" style="font-size:13px;color:var(--ink-2)">当前对手：${curRival.avatar} ${curRival.name}（${curRival.desc}）</div>
-                  <button class="bookSwitch" id="btnNextRival" type="button" style="height:30px;padding:0 10px;font-size:12px">换对手 ↻</button>
-                </div>
-              ` : ""}
 
               ${wrongList.length ? `<button class="btnGhost" id="btnWrongDrill" style="margin-top:12px">📕 重练本册错词（${wrongList.length} 词）</button>` : ""}
             </div>
@@ -280,18 +358,14 @@
         </div>
 
         <div class="panel">
-          <div class="panelHead"><h3>🏆 ${book} 极速排行榜</h3><span>Top 5</span></div>
-          ${ranks.length ? ranks.map((r, i) => `
-            <div class="rankRow">
-              <span class="rankNo ${i === 0 ? "top1" : ""}">${i + 1}</span>
-              <div>
-                <div class="rankAcc">${r.kindLabel}</div>
-                <div class="rankMeta">${r.date}</div>
-              </div>
-              <div class="rankPct">${r.right}/${r.total} 对</div>
-              <div class="rankTime">${r.sec.toFixed(1)}s</div>
+          <div class="panelHead"><h3>🏆 ${book} 同年级排行榜</h3><span>${lb.totalUsers} 人在榜</span></div>
+          <div class="myRankCard">
+            <div>
+              <b>${lb.myRank ? `🏅 我的排名：第 ${lb.myRank} 名` : "🏅 暂未上榜"}</b>
+              <small>${lb.myRank ? `超越 ${beatPct}% 的同学 · 最佳 ${lb.myBest.right}/${lb.myBest.total} (${lb.myBest.sec.toFixed(1)}s)` : "完成一轮「极速冲榜」立即解锁排名"}</small>
             </div>
-          `).join("") : `<div style="text-align:center;color:var(--ink-3);font-size:13px;padding:24px 0">完成一轮「极速计时」即可上榜</div>`}
+          </div>
+          <div class="rankScroll">${boardHtml}</div>
         </div>
       </div>
     `;
@@ -299,12 +373,6 @@
     $("#openBookBtn").onclick = openBookSheet;
     $("#sc-hub").querySelectorAll("[data-pm]").forEach(b => b.onclick = () => { playMode = b.dataset.pm; renderHub(); });
     $("#sc-hub").querySelectorAll("[data-wk]").forEach(b => b.onclick = () => { wordKind = b.dataset.wk; renderHub(); });
-    const nr = $("#btnNextRival");
-    if (nr) nr.onclick = () => {
-      const idx = PK_RIVALS.findIndex(r => r.id === rivalId);
-      rivalId = PK_RIVALS[(idx + 1) % PK_RIVALS.length].id;
-      renderHub();
-    };
     $("#btnStart").onclick = () => startSession(false);
     const wd = $("#btnWrongDrill");
     if (wd) wd.onclick = () => startSession(true);
@@ -329,30 +397,73 @@
     });
   }
 
-  function startSession(onlyWrong) {
-    const deck = buildDeck(onlyWrong);
-    if (!deck.length) return;
-    const kindLabel = wordKind === "mix" ? "混合出题" : wordKind === "e2c" ? "英选汉" : "汉选英";
-    const mode = onlyWrong ? "wrong" : playMode;
-    const rival = PK_RIVALS.find(r => r.id === rivalId) || PK_RIVALS[0];
-
+  function launchPlay(cfg) {
     playState = {
-      mode, book: V2.book, kindLabel, rival, deck,
-      idx: 0, right: 0, streak: 0, maxStreak: 0,
-      myScore: 0, rivalScore: 0, rivalAnswered: false, rivalRight: false,
+      ...cfg, idx: 0, right: 0, streak: 0, maxStreak: 0,
+      myScore: 0, rivalScore: 0, rivalAnswered: false, rivalRight: false, rivalChoice: 0,
       locked: false, startAt: Date.now(), tickTimer: null, rivalTimer: null, nextTimer: null, records: []
     };
-
-    const title = mode === "pk" ? `${V2.book} · 单词 PK` : mode === "time" ? `${V2.book} · 极速计时` : `${V2.book} · 错词重练`;
-    showScreen("play", title);
     renderQuestion();
-
-    if (mode === "pk" || mode === "time") {
+    if (cfg.mode === "pk" || cfg.mode === "time") {
       playState.tickTimer = setInterval(() => {
         const el = $("#liveTimer");
         if (el && playState) el.textContent = ((Date.now() - playState.startAt) / 1000).toFixed(1) + "s";
       }, 100);
     }
+  }
+
+  function startSession(onlyWrong) {
+    const deck = buildDeck(onlyWrong);
+    if (!deck.length) return;
+    const kindLabel = wordKind === "mix" ? "混合出题" : wordKind === "e2c" ? "英选汉" : "汉选英";
+    const mode = onlyWrong ? "wrong" : playMode;
+    const rival = pickMatchedPeer();
+    const title = mode === "pk" ? `${V2.book} · 在线 PK` : mode === "time" ? `${V2.book} · 极速冲榜` : `${V2.book} · 错词重练`;
+
+    showScreen("play", title);
+    if (mode !== "pk") {
+      launchPlay({ mode, book: V2.book, kindLabel, rival, deck });
+      return;
+    }
+
+    $("#sc-play").innerHTML = `
+      <div class="matchWrap">
+        <div class="matchStatus" id="matchStatus">🔍 正在寻找 ${V2.book} 在线对手…</div>
+        <div class="matchRow">
+          <div>
+            <div class="matchAvatar">👧</div>
+            <div class="matchName">我</div>
+            <div class="matchSub">准备就绪</div>
+          </div>
+          <div class="matchVs">VS</div>
+          <div>
+            <div class="matchAvatar rival pulse" id="mAva">❓</div>
+            <div class="matchName" id="mName">匹配中…</div>
+            <div class="matchSub" id="mSub">搜索同年级同学</div>
+          </div>
+        </div>
+      </div>
+    `;
+    let spinIdx = 0;
+    matchSpin = setInterval(() => {
+      const p = ONLINE_PEERS[spinIdx++ % ONLINE_PEERS.length];
+      const a = $("#mAva"), n = $("#mName"), s = $("#mSub");
+      if (a) a.textContent = p.avatar;
+      if (n) n.textContent = p.name;
+      if (s) s.textContent = `${p.city} · Lv.${p.lv}`;
+    }, 110);
+
+    matchTimer = setTimeout(() => {
+      if (matchSpin) { clearInterval(matchSpin); matchSpin = null; }
+      const st = $("#matchStatus"), a = $("#mAva"), n = $("#mName"), s = $("#mSub");
+      if (st) st.textContent = `⚡ 匹配成功！即将开始对战`;
+      if (a) { a.textContent = rival.avatar; a.classList.remove("pulse"); }
+      if (n) n.textContent = rival.name;
+      if (s) s.textContent = `${rival.city} · Lv.${rival.lv}`;
+      matchTimer = setTimeout(() => {
+        launchPlay({ mode, book: V2.book, kindLabel, rival, deck });
+      }, 550);
+    }, 1100);
   }
 
   function renderQuestion() {
@@ -374,7 +485,7 @@
         <div class="hudBar" style="padding:8px 14px;margin-bottom:10px">
           <div class="hudPlayer"><b>👧 我</b></div>
           <div class="hudMid"><div class="tClock" id="liveTimer">${((Date.now() - ps.startAt) / 1000).toFixed(1)}s</div><div class="tStep">${ps.idx + 1} / ${ps.deck.length}</div></div>
-          <div class="hudPlayer right"><b>${ps.rival.avatar} ${ps.rival.name}</b></div>
+          <div class="hudPlayer right"><b>${ps.rival.avatar} ${ps.rival.name}</b><div id="rvState" style="font-size:10.5px;color:var(--ink-3)">思考中…</div></div>
         </div>
       ` : `
         <div class="hudBar">
@@ -418,9 +529,17 @@
       const rv = ps.rival;
       const delay = rv.minMs + Math.random() * (rv.maxMs - rv.minMs);
       ps.rivalRight = Math.random() < rv.acc;
+      if (ps.rivalRight) {
+        ps.rivalChoice = q.ans;
+      } else {
+        const wrongIdx = [0, 1, 2, 3].filter(i => i !== q.ans);
+        ps.rivalChoice = wrongIdx[Math.floor(Math.random() * wrongIdx.length)];
+      }
       ps.rivalTimer = setTimeout(() => {
         if (!playState || playState.idx !== ps.idx) return;
         ps.rivalAnswered = true;
+        const st = $("#rvState");
+        if (st) st.textContent = "已作答 ⚡";
       }, delay);
     }
 
@@ -455,16 +574,25 @@
     if (ps.mode === "pk") {
       if (ok) { gained = ps.rivalAnswered ? 12 : 16; ps.myScore += gained; }
       if (ps.rivalRight) ps.rivalScore += ps.rivalAnswered ? 16 : 12;
-      const ms = $("#myScore"), rs = $("#rvScore"), mb = $("#myBar"), rb = $("#rvBar");
+      const ms = $("#myScore"), rs = $("#rvScore"), mb = $("#myBar"), rb = $("#rvBar"), st = $("#rvState");
       if (ms) ms.textContent = ps.myScore;
       if (rs) rs.textContent = ps.rivalScore;
       if (mb) { mb.style.height = `${Math.min(100, Math.round((ps.myScore / 160) * 100))}%`; if (ok) mb.classList.add("pulse"); }
       if (rb) { rb.style.height = `${Math.min(100, Math.round((ps.rivalScore / 160) * 100))}%`; if (ps.rivalRight) rb.classList.add("pulse"); }
+      if (st) st.textContent = ps.rivalRight ? "答对了 ✓" : "答错了 ✕";
+
+      const rvBtn = $("#optWrap").querySelector(`[data-i="${ps.rivalChoice}"]`);
+      if (rvBtn) {
+        if (!ps.rivalRight) rvBtn.classList.add("rvMark");
+        const tag = document.createElement("span");
+        tag.className = `rvPick ${ps.rivalRight ? "ok" : "no"}`;
+        tag.textContent = `${ps.rival.avatar} ${ps.rivalRight ? "✓" : "✕"}`;
+        rvBtn.appendChild(tag);
+      }
     } else if (ok) {
       gained = 10;
     }
 
-    // 答对直接在正确选项正中大号上升渐隐，完整走完动画再切下一题
     if (ok && gained > 0) {
       const rightBtn = $("#optWrap").querySelector(`[data-i="${choice}"]`);
       if (rightBtn) {
@@ -479,7 +607,7 @@
       if (!playState || playState.idx !== ps.idx) return;
       ps.idx++;
       renderQuestion();
-    }, ok ? 680 : 760);
+    }, ok ? 820 : 950);
   }
 
   function renderDone() {
@@ -499,10 +627,10 @@
     if (ps.mode === "pk") {
       V2.pkStats.total++;
       if (ps.myScore >= ps.rivalScore) {
-        V2.pkStats.win++; coins = ps.rival.reward; if (acc >= 80) tickets = 1;
+        V2.pkStats.win++; V2.pkStats.loseStreak = 0; coins = 20; if (acc >= 80) tickets = 1;
         headline = `战胜了 ${ps.rival.name}`;
       } else {
-        coins = Math.round(ps.rival.reward * 0.5);
+        V2.pkStats.loseStreak = (V2.pkStats.loseStreak || 0) + 1; coins = 10;
         headline = `惜败给 ${ps.rival.name}`;
       }
     } else if (ps.mode === "time") {

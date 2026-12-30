@@ -1,9 +1,9 @@
-const CACHE = "english-wordpk-v74";
+const CACHE = "english-wordpk-v75";
 const CORE = [
   "./",
   "./index.html",
-  "./data.js?v=74",
-  "./v2-app.js?v=74",
+  "./data.js?v=75",
+  "./v2-app.js?v=75",
   "./manifest.json"
 ];
 
