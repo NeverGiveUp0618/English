@@ -6,6 +6,10 @@
 
   const STORAGE_KEY = "magicEnglish_v1";
   const WALLET_KEY = "sharedWallet_v1";
+  const CLOUD_URL = "https://udesvmkirvsdfxwdjccj.supabase.co/rest/v1/family_sync";
+  const CLOUD_KEY = "sb_publishable_v_Cb9YpMTj--S7NJ2sZMeQ_f5ZKQ_nI";
+  const SYNC_CODE_KEY = "familySyncCode_v1";
+  const getSyncCode = () => (localStorage.getItem(SYNC_CODE_KEY) || "223826").trim() || "223826";
   const $ = s => document.querySelector(s);
   const esc = s => String(s || "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const todayStr = () => {
@@ -51,12 +55,43 @@
     if (!v.ranksByBook) v.ranksByBook = {};
     if (!v.pkStats) v.pkStats = { win: 0, total: 0 };
     if (typeof v.autoSpeak !== "boolean") v.autoSpeak = true;
+    if (!v.summary) v.summary = { total: 0, right: 0, rounds: 0 };
+    if (!v.recentSessions) v.recentSessions = [];
+    if (!v.todayLog || v.todayLog.date !== todayStr()) v.todayLog = { date: todayStr(), total: 0, right: 0, rounds: 0 };
     return root;
   }
 
   let ROOT = loadRoot();
   let V2 = ROOT.v2;
   const saveRoot = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(ROOT)); } catch (_) {} };
+
+  function pushCloudSync() {
+    if (typeof fetch !== "function") return;
+    try {
+      const code = getSyncCode();
+      const wrongList = [];
+      (typeof UNITS !== "undefined" ? UNITS : []).forEach(u => {
+        (u.words || []).forEach(w => {
+          if (ROOT.wrong[w.w] > 0) wrongList.push(`${w.w} (${w.zh})`);
+        });
+      });
+      const payload = {
+        book: V2.book,
+        today: V2.todayLog && V2.todayLog.date === todayStr() ? V2.todayLog : { date: todayStr(), total: 0, right: 0, rounds: 0 },
+        summary: V2.summary,
+        pkStats: V2.pkStats,
+        wrongCount: wrongList.length,
+        wrongWords: wrongList.slice(0, 30),
+        recentSessions: (V2.recentSessions || []).slice(0, 15),
+        updatedAt: new Date().toISOString()
+      };
+      fetch(`${CLOUD_URL}?on_conflict=family_code,subject`, {
+        method: "POST",
+        headers: { "apikey": CLOUD_KEY, "Content-Type": "application/json", "Prefer": "resolution=merge-duplicates" },
+        body: JSON.stringify({ family_code: code, subject: "en", payload, updated_at: new Date().toISOString() })
+      }).catch(() => {});
+    } catch (_) {}
+  }
 
   function loadWallet() {
     try {
@@ -478,10 +513,29 @@
       if (acc >= 90) tickets = 1;
       headline = `${ps.book} 冲刺完成`;
     }
-    saveRoot();
-    addReward(coins, tickets);
+    V2.summary.rounds++;
+    V2.summary.total += total;
+    V2.summary.right += ps.right;
+    if (!V2.todayLog || V2.todayLog.date !== todayStr()) V2.todayLog = { date: todayStr(), total: 0, right: 0, rounds: 0 };
+    V2.todayLog.rounds++;
+    V2.todayLog.total += total;
+    V2.todayLog.right += ps.right;
 
     const wrongRecs = ps.records.filter(r => !r.ok);
+    const now = new Date();
+    const hm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    V2.recentSessions.unshift({
+      date: todayStr(), time: hm,
+      title: `${ps.book} · ${ps.mode === "pk" ? "单词PK" : ps.mode === "time" ? "极速计时" : "错词重练"}`,
+      right: ps.right, total, acc, sec: Number(elapsed.toFixed(1)),
+      wrongs: wrongRecs.map(r => `${r.q.item.w} (${r.q.item.zh})`).slice(0, 6)
+    });
+    V2.recentSessions = V2.recentSessions.slice(0, 15);
+
+    saveRoot();
+    addReward(coins, tickets);
+    pushCloudSync();
+
     const rightRecs = ps.records.filter(r => r.ok);
     const renderRec = (r, isWrong) => `
       <div class="revRow ${isWrong ? "wrong" : "right"}">
