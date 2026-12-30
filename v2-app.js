@@ -1,7 +1,5 @@
 /* =========================================================
- * 英语单词 PK（分年级极简版）v2-app.js
- * 复用：data.js (二年级~六下 50单元 417词) + audio/manifest.js (JennyNeural 美音 mp3)
- * 兼容：sharedWallet_v1（共享钱包）+ magicEnglish_v1（保留旧存档，不覆盖）
+ * 英语单词 PK（成熟产品级 UI · 分年级极简版）v2-app.js
  * ========================================================= */
 (function () {
   "use strict";
@@ -23,8 +21,12 @@
     return a;
   };
 
-  /* ---- 从 data.js 按年级分组 ---- */
   const BOOK_ORDER = ["二年级", "三上", "三下", "四上", "四下", "五上", "五下", "六上", "六下"];
+  const BOOK_FULL = {
+    "二年级": "二年级基础词", "三上": "三年级上册", "三下": "三年级下册",
+    "四上": "四年级上册", "四下": "四年级下册", "五上": "五年级上册",
+    "五下": "五年级下册", "六上": "六年级上册", "六下": "六年级下册"
+  };
   const BOOK_MAP = {};
   (typeof UNITS !== "undefined" ? UNITS : []).forEach(u => {
     if (!BOOK_MAP[u.book]) BOOK_MAP[u.book] = [];
@@ -33,23 +35,20 @@
   const BOOKS = BOOK_ORDER.filter(b => BOOK_MAP[b] && BOOK_MAP[b].length);
 
   const PK_RIVALS = [
-    { id: "easy", name: "小书童",     avatar: "🐣", desc: "热身对手 · 节奏温和", acc: 0.65, minMs: 4200, maxMs: 7400, reward: 12 },
-    { id: "mid",  name: "英语课代表", avatar: "🦉", desc: "进阶对手 · 稳扎稳打", acc: 0.80, minMs: 2800, maxMs: 5400, reward: 20 },
-    { id: "hard", name: "东辰学霸",   avatar: "🦊", desc: "冲刺对手 · 挑战高分", acc: 0.90, minMs: 2000, maxMs: 4000, reward: 30 }
+    { id: "easy", name: "小书童",   avatar: "🐣", desc: "温和热身", acc: 0.65, minMs: 4200, maxMs: 7400, reward: 12 },
+    { id: "mid",  name: "课代表",   avatar: "🦉", desc: "稳扎稳打", acc: 0.80, minMs: 2800, maxMs: 5400, reward: 20 },
+    { id: "hard", name: "东辰学霸", avatar: "🦊", desc: "高速冲刺", acc: 0.90, minMs: 2000, maxMs: 4000, reward: 30 }
   ];
 
-  /* ---- 存档（保留旧字段，v2 独立存放在 ROOT.v2） ---- */
   function loadRoot() {
     let root = {};
     try { root = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {}; } catch (_) { root = {}; }
-    if (!root.daily || root.daily.date !== todayStr()) {
-      root.daily = { date: todayStr(), t1: false, t2: false, t3: false, t4: false };
-    }
+    if (!root.daily || root.daily.date !== todayStr()) root.daily = { date: todayStr(), t1: false, t2: false, t3: false, t4: false };
     if (!root.wrong || typeof root.wrong !== "object") root.wrong = {};
     if (!root.v2 || typeof root.v2 !== "object") root.v2 = {};
     const v = root.v2;
     if (!v.book || !BOOK_MAP[v.book]) v.book = BOOK_MAP["四上"] ? "四上" : BOOKS[0];
-    if (!v.ranksByBook) v.ranksByBook = {};   // { book: [{ sec, right, total, kindLabel, date }] }
+    if (!v.ranksByBook) v.ranksByBook = {};
     if (!v.pkStats) v.pkStats = { win: 0, total: 0 };
     if (typeof v.autoSpeak !== "boolean") v.autoSpeak = true;
     return root;
@@ -57,12 +56,8 @@
 
   let ROOT = loadRoot();
   let V2 = ROOT.v2;
+  const saveRoot = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(ROOT)); } catch (_) {} };
 
-  function saveRoot() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(ROOT)); } catch (_) {}
-  }
-
-  /* ---- 共享钱包 ---- */
   function loadWallet() {
     try {
       const w = JSON.parse(localStorage.getItem(WALLET_KEY) || "null");
@@ -76,23 +71,13 @@
     try { localStorage.setItem(WALLET_KEY, JSON.stringify(w)); } catch (_) {}
     paintWallet();
   }
-  function paintWallet() {
-    const w = loadWallet();
-    $("#coinNum").textContent = w.coins;
-    $("#ticketNum").textContent = w.tickets;
-  }
+  function paintWallet() { $("#coinNum").textContent = loadWallet().coins; }
 
-  /* ---- 发音引擎（优先预合成 JennyNeural mp3，退出/切题必 stopSpeak） ---- */
   let curAudio = null;
   function stopSpeak() {
-    try {
-      if (curAudio) { curAudio.pause(); curAudio.currentTime = 0; curAudio = null; }
-    } catch (_) {}
-    try {
-      if (window.speechSynthesis && window.speechSynthesis.cancel) window.speechSynthesis.cancel();
-    } catch (_) {}
+    try { if (curAudio) { curAudio.pause(); curAudio.currentTime = 0; curAudio = null; } } catch (_) {}
+    try { if (window.speechSynthesis && window.speechSynthesis.cancel) window.speechSynthesis.cancel(); } catch (_) {}
   }
-
   function speakWord(word) {
     stopSpeak();
     if (!word) return;
@@ -101,24 +86,23 @@
     if (file && typeof Audio !== "undefined") {
       try {
         curAudio = new Audio(`audio/${file}`);
-        curAudio.play().catch(() => {});
+        const p = curAudio.play();
+        if (p && p.catch) p.catch(() => {});
         return;
       } catch (_) {}
     }
     try {
       if (window.speechSynthesis && typeof SpeechSynthesisUtterance !== "undefined") {
         const u = new SpeechSynthesisUtterance(word);
-        u.lang = "en-US";
-        u.rate = 0.9;
+        u.lang = "en-US"; u.rate = 0.9;
         window.speechSynthesis.speak(u);
       }
     } catch (_) {}
   }
 
-  /* ---- 状态与导航 ---- */
-  let selUnit = "all";     // "all" 或 unit.id
-  let playMode = "pk";     // "pk" | "time"
-  let wordKind = "mix";    // "mix" | "e2c" | "c2e"
+  let selUnit = "all";
+  let playMode = "pk";   // "pk" | "time"
+  let wordKind = "mix";  // "mix" | "e2c" | "c2e"
   let rivalId = "easy";
   let playState = null;
 
@@ -136,9 +120,11 @@
     const el = $(`#sc-${name}`);
     if (el) el.classList.add("on");
     $("#screens").scrollTop = 0;
-    $("#backBtn").classList.toggle("show", name !== "hub");
+    const isHub = name === "hub";
+    $("#hubLink").style.display = isHub ? "inline-flex" : "none";
+    $("#backBtn").style.display = isHub ? "none" : "inline-flex";
     $("#barTitle").textContent = title || "英语单词 PK";
-    if (name === "hub") renderHub();
+    if (isHub) renderHub();
     paintWallet();
   }
 
@@ -146,112 +132,142 @@
     const units = BOOK_MAP[book] || [];
     const chosen = unitId === "all" ? units : units.filter(u => u.id === unitId);
     const list = [];
-    chosen.forEach(u => {
-      (u.words || []).forEach(w => list.push({ ...w, unitNum: u.num, unitZh: u.zh, book: u.book }));
-    });
+    chosen.forEach(u => (u.words || []).forEach(w => list.push({ ...w, unitNum: u.num, unitZh: u.zh, book: u.book })));
     return list;
   }
-
   function getWrongWordsInBook(book) {
-    const all = getWordsForSelection(book, "all");
-    return all.filter(x => ROOT.wrong[x.w] > 0);
+    return getWordsForSelection(book, "all").filter(x => ROOT.wrong[x.w] > 0);
   }
 
-  /* =========================================================
-   * 1. 分年级单词 PK 大厅
-   * ========================================================= */
+  /* ---- 选书 / 选单元抽屉 ---- */
+  function openBookSheet() {
+    const renderSheet = () => {
+      const curBook = V2.book;
+      const units = BOOK_MAP[curBook] || [];
+      const totalWords = getWordsForSelection(curBook, "all").length;
+      $("#bookSheetBody").innerHTML = `
+        <div class="sheetHead">
+          <h3>选择教材与单元</h3>
+          <button class="sheetClose" id="sheetClose">✕</button>
+        </div>
+        <div class="panelHead" style="margin-bottom:8px"><h3>第一步：选择年级教材</h3><span>人教 PEP 词库</span></div>
+        <div class="bookGrid">
+          ${BOOKS.map(b => {
+            const cnt = getWordsForSelection(b, "all").length;
+            return `<div class="bookOpt ${b === curBook ? "on" : ""}" data-sb="${b}"><b>${b}</b><small>${cnt} 词</small></div>`;
+          }).join("")}
+        </div>
+        <div class="panelHead" style="margin-bottom:8px"><h3>第二步：选择练习范围</h3><span>${BOOK_FULL[curBook] || curBook}</span></div>
+        <div class="unitGrid">
+          <div class="unitOpt ${selUnit === "all" ? "on" : ""}" data-su="all">
+            <b>全部单元混合</b><small>共 ${totalWords} 个单词</small>
+          </div>
+          ${units.map(u => `
+            <div class="unitOpt ${selUnit === u.id ? "on" : ""}" data-su="${u.id}">
+              <b>${u.num} · ${esc(u.zh)}</b><small>${(u.words || []).length} 个单词</small>
+            </div>
+          `).join("")}
+        </div>
+        <button class="btnPrimary" id="sheetDone">确定并应用</button>
+      `;
+      $("#sheetClose").onclick = closeBookSheet;
+      $("#sheetDone").onclick = closeBookSheet;
+      $("#bookSheetBody").querySelectorAll("[data-sb]").forEach(el => el.onclick = () => {
+        V2.book = el.dataset.sb;
+        selUnit = "all";
+        saveRoot();
+        renderSheet();
+        renderHub();
+      });
+      $("#bookSheetBody").querySelectorAll("[data-su]").forEach(el => el.onclick = () => {
+        selUnit = el.dataset.su;
+        renderSheet();
+        renderHub();
+      });
+    };
+    renderSheet();
+    $("#bookSheet").classList.add("on");
+  }
+  function closeBookSheet() { $("#bookSheet").classList.remove("on"); }
+
+  /* ---- 主大厅（极简三段结构：选书大卡 + 对战设置卡 + 计时榜） ---- */
   function renderHub() {
     const book = V2.book;
     const units = BOOK_MAP[book] || [];
     if (selUnit !== "all" && !units.some(u => u.id === selUnit)) selUnit = "all";
+    const curUnitObj = units.find(u => u.id === selUnit);
     const pool = getWordsForSelection(book, selUnit);
     const wrongList = getWrongWordsInBook(book);
     const ranks = (V2.ranksByBook[book] || []).slice(0, 5);
+    const scopeText = curUnitObj ? `${curUnitObj.num} ${curUnitObj.zh} · ${pool.length} 词` : `全部 ${units.length} 个单元 · ${pool.length} 词`;
 
     $("#sc-hub").innerHTML = `
-      <div class="gradeBar" id="gradeBar">
-        ${BOOKS.map(b => `<button class="gBtn ${b === book ? "on" : ""}" data-book="${b}">${b}</button>`).join("")}
+      <div class="bookBanner" id="openBookBtn">
+        <div class="bookCover"><b>${book}</b><small>PEP</small></div>
+        <div class="bookInfo">
+          <div class="bTitle">人教版 · ${BOOK_FULL[book] || book}</div>
+          <div class="bMeta">${esc(scopeText)}</div>
+        </div>
+        <button class="bookSwitch" type="button">切换教材 ▾</button>
       </div>
 
-      <div class="seg">
-        <button class="${playMode === "pk" ? "on" : ""}" data-pm="pk">⚔️ PK 对战赛</button>
-        <button class="${playMode === "time" ? "on" : ""}" data-pm="time">⏱️ 极速计时榜</button>
-      </div>
-
-      <div class="card heroCard">
-        <div class="secTitle" style="margin-top:0">
-          <span>📚 ${book} 范围选择</span>
-          <small>共 ${pool.length} 词</small>
-        </div>
-        <div class="chips">
-          <button class="chip ${selUnit === "all" ? "on" : ""}" data-u="all">全部单元 (${getWordsForSelection(book, "all").length})</button>
-          ${units.map(u => `<button class="chip ${selUnit === u.id ? "on" : ""}" data-u="${u.id}">${u.num} ${u.zh}</button>`).join("")}
+      <div class="panel">
+        <div class="seg">
+          <button class="${playMode === "pk" ? "on" : ""}" data-pm="pk">⚔️ PK 对战</button>
+          <button class="${playMode === "time" ? "on" : ""}" data-pm="time">⏱️ 极速计时</button>
         </div>
 
-        <div class="secTitle">
-          <span>🎯 出题方向与发音</span>
-          <button class="chip ${V2.autoSpeak ? "on" : ""}" id="btnToggleSpeak" style="padding:3px 10px">${V2.autoSpeak ? "🔊 自动读音：开" : "🔇 自动读音：关"}</button>
-        </div>
-        <div class="chips">
-          <button class="chip ${wordKind === "mix" ? "on" : ""}" data-wk="mix">🔀 混合题型</button>
-          <button class="chip ${wordKind === "e2c" ? "on" : ""}" data-wk="e2c">🇬🇧 看英文选中文</button>
-          <button class="chip ${wordKind === "c2e" ? "on" : ""}" data-wk="c2e">🇨🇳 看中文选英文</button>
+        <div class="seg col3">
+          <button class="${wordKind === "mix" ? "on" : ""}" data-wk="mix">混合出题</button>
+          <button class="${wordKind === "e2c" ? "on" : ""}" data-wk="e2c">英选汉</button>
+          <button class="${wordKind === "c2e" ? "on" : ""}" data-wk="c2e">汉选英</button>
         </div>
 
         ${playMode === "pk" ? `
-          <div class="secTitle">选择 PK 对手 <small>已胜 ${V2.pkStats.win}/${V2.pkStats.total} 场</small></div>
-          ${PK_RIVALS.map(r => `
-            <div class="rivalCard ${rivalId === r.id ? "on" : ""}" data-rv="${r.id}">
-              <div class="rAva">${r.avatar}</div>
-              <div class="rInfo"><b>${r.name}</b><small>${r.desc} · 胜奖 🪙+${r.reward}</small></div>
-              <span class="badge">${rivalId === r.id ? "已选" : "选择"}</span>
-            </div>
-          `).join("")}
-          <button class="btn" id="btnStart">⚔️ 开始 ${book} 单词 PK（10 题）</button>
-        ` : `
-          <p style="font-size:12.5px;color:#826a96;line-height:1.55;margin-bottom:12px">
-            连续作答 10 道 ${book} 单词，点完立刻显示对错自动下一题，精确计时并写入「${book}」个人排行榜！
-          </p>
-          <button class="btn" id="btnStart">⏱️ 开始 ${book} 计时冲刺（10 题）</button>
-        `}
-
-        ${wrongList.length ? `
-          <button class="btn ghost" id="btnWrongDrill" style="margin-top:9px">📕 重练本册错词（${wrongList.length} 词）</button>
+          <div class="panelHead" style="margin-bottom:8px"><h3>选择对手</h3><span>胜场 ${V2.pkStats.win}/${V2.pkStats.total}</span></div>
+          <div class="rivalGrid">
+            ${PK_RIVALS.map(r => `
+              <div class="rvCard ${rivalId === r.id ? "on" : ""}" data-rv="${r.id}">
+                <div class="rvIco">${r.avatar}</div>
+                <b>${r.name}</b>
+                <small>${r.desc}</small>
+              </div>
+            `).join("")}
+          </div>
         ` : ""}
+
+        <button class="btnPrimary" id="btnStart">
+          ${playMode === "pk" ? `⚔️ 开始 ${book} 单词 PK（10 题）` : `⏱️ 开始 ${book} 极速计时（10 题）`}
+        </button>
+
+        ${wrongList.length ? `<button class="btnGhost" id="btnWrongDrill" style="margin-top:10px">📕 重练本册错词（${wrongList.length} 词）</button>` : ""}
       </div>
 
-      <div class="card">
-        <div class="secTitle" style="margin-top:0">🏆 ${book} 极速计时 Top 5 <small>${ranks.length ? "按正确率+用时" : "等你上榜"}</small></div>
+      <div class="panel">
+        <div class="panelHead"><h3>🏆 ${book} 极速排行榜</h3><span>Top 5</span></div>
         ${ranks.length ? ranks.map((r, i) => `
           <div class="rankRow">
             <span class="rankNo ${i === 0 ? "top1" : ""}">${i + 1}</span>
-            <div style="flex:1">
-              <b>${r.right}/${r.total} 正确</b>
-              <div style="font-size:11px;color:#9d87b0">${r.kindLabel} · ${r.date}</div>
+            <div>
+              <div class="rankAcc">${r.kindLabel}</div>
+              <div class="rankMeta">${r.date}</div>
             </div>
-            <span class="rTime">${r.sec.toFixed(1)}s</span>
+            <div class="rankPct">${r.right}/${r.total} 对</div>
+            <div class="rankTime">${r.sec.toFixed(1)}s</div>
           </div>
-        `).join("") : `<p style="font-size:12.5px;color:#a08ab2;text-align:center;padding:10px 0">完成一轮「极速计时」即可登上 ${book} 排行榜！</p>`}
+        `).join("") : `<div style="text-align:center;color:var(--ink-3);font-size:13px;padding:12px 0">完成一轮「极速计时」即可上榜</div>`}
       </div>
     `;
 
-    $("#sc-hub").querySelectorAll("[data-book]").forEach(b => b.onclick = () => {
-      V2.book = b.dataset.book;
-      selUnit = "all";
-      saveRoot();
-      renderHub();
-    });
+    $("#openBookBtn").onclick = openBookSheet;
     $("#sc-hub").querySelectorAll("[data-pm]").forEach(b => b.onclick = () => { playMode = b.dataset.pm; renderHub(); });
-    $("#sc-hub").querySelectorAll("[data-u]").forEach(b => b.onclick = () => { selUnit = b.dataset.u; renderHub(); });
     $("#sc-hub").querySelectorAll("[data-wk]").forEach(b => b.onclick = () => { wordKind = b.dataset.wk; renderHub(); });
     $("#sc-hub").querySelectorAll("[data-rv]").forEach(c => c.onclick = () => { rivalId = c.dataset.rv; renderHub(); });
-    $("#btnToggleSpeak").onclick = () => { V2.autoSpeak = !V2.autoSpeak; saveRoot(); renderHub(); };
     $("#btnStart").onclick = () => startSession(false);
     const wd = $("#btnWrongDrill");
     if (wd) wd.onclick = () => startSession(true);
   }
 
-  /* ---- 组题（优先当前范围，干扰项从同册单词抽取避免太偏） ---- */
   function buildDeck(onlyWrong) {
     const book = V2.book;
     const allBookWords = getWordsForSelection(book, "all");
@@ -264,43 +280,28 @@
       const distractors = shuffle(allBookWords.filter(x => x.w !== item.w && x.zh !== item.zh)).slice(0, 3);
       if (dir === "e2c") {
         const opts = shuffle([item.zh].concat(distractors.map(d => d.zh)));
-        return { item, dir, prompt: item.w, promptTag: `${item.book} · ${item.unitNum} · 看英文选中文`, opts, ans: opts.indexOf(item.zh) };
+        return { item, dir, prompt: item.w, promptTag: `${item.book} · ${item.unitNum}`, opts, ans: opts.indexOf(item.zh) };
       }
       const opts = shuffle([item.w].concat(distractors.map(d => d.w)));
-      return { item, dir, prompt: `${item.e || ""} ${item.zh}`.trim(), promptTag: `${item.book} · ${item.unitNum} · 看中文选英文`, opts, ans: opts.indexOf(item.w) };
+      return { item, dir, prompt: item.zh, promptTag: `${item.book} · ${item.unitNum}`, opts, ans: opts.indexOf(item.w) };
     });
   }
 
   function startSession(onlyWrong) {
     const deck = buildDeck(onlyWrong);
     if (!deck.length) return;
-    const kindLabel = wordKind === "mix" ? "混合题型" : wordKind === "e2c" ? "看英选汉" : "看汉选英";
+    const kindLabel = wordKind === "mix" ? "混合出题" : wordKind === "e2c" ? "英选汉" : "汉选英";
     const mode = onlyWrong ? "wrong" : playMode;
     const rival = PK_RIVALS.find(r => r.id === rivalId) || PK_RIVALS[0];
 
     playState = {
-      mode,
-      book: V2.book,
-      kindLabel,
-      rival,
-      deck,
-      idx: 0,
-      right: 0,
-      streak: 0,
-      maxStreak: 0,
-      myScore: 0,
-      rivalScore: 0,
-      rivalAnswered: false,
-      rivalRight: false,
-      locked: false,
-      startAt: Date.now(),
-      tickTimer: null,
-      rivalTimer: null,
-      nextTimer: null,
-      records: []
+      mode, book: V2.book, kindLabel, rival, deck,
+      idx: 0, right: 0, streak: 0, maxStreak: 0,
+      myScore: 0, rivalScore: 0, rivalAnswered: false, rivalRight: false,
+      locked: false, startAt: Date.now(), tickTimer: null, rivalTimer: null, nextTimer: null, records: []
     };
 
-    const title = mode === "pk" ? `⚔️ ${V2.book} · vs ${rival.name}` : mode === "time" ? `⏱️ ${V2.book} 计时赛` : `📕 ${V2.book} 错词重练`;
+    const title = mode === "pk" ? `${V2.book} · 单词 PK` : mode === "time" ? `${V2.book} · 极速计时` : `${V2.book} · 错词重练`;
     showScreen("play", title);
     renderQuestion();
 
@@ -320,41 +321,56 @@
     ps.locked = false;
     ps.rivalAnswered = false;
     if (ps.rivalTimer) { clearTimeout(ps.rivalTimer); ps.rivalTimer = null; }
+    const pct = Math.round((ps.idx / ps.deck.length) * 100);
+
+    const myPct = Math.min(100, Math.round((ps.myScore / 160) * 100));
+    const rvPct = Math.min(100, Math.round((ps.rivalScore / 160) * 100));
 
     $("#sc-play").innerHTML = `
+      <div class="progTrack"><div class="progFill" style="width:${pct}%"></div></div>
       ${ps.mode === "pk" ? `
-        <div class="pkHud">
-          <div class="pkSide"><b>👧 我</b><span id="myScore">${ps.myScore}</span></div>
-          <div class="pkCenter">
-            <div class="pkTimer" id="liveTimer">${((Date.now() - ps.startAt) / 1000).toFixed(1)}s</div>
-            <div class="pkProg">第 ${ps.idx + 1}/${ps.deck.length} 题</div>
-          </div>
-          <div class="pkSide right"><b>${ps.rival.avatar} ${ps.rival.name}</b><span id="rvScore">${ps.rivalScore}</span><div id="rvTalk" style="font-size:10.5px;color:#9e86b0">思考中…</div></div>
+        <div class="hudBar" style="padding:8px 14px;margin-bottom:10px">
+          <div class="hudPlayer"><b>👧 我</b></div>
+          <div class="hudMid"><div class="tClock" id="liveTimer">${((Date.now() - ps.startAt) / 1000).toFixed(1)}s</div><div class="tStep">${ps.idx + 1} / ${ps.deck.length}</div></div>
+          <div class="hudPlayer right"><b>${ps.rival.avatar} ${ps.rival.name}</b></div>
         </div>
       ` : `
-        <div class="pkHud">
-          <div class="pkSide"><b>第 ${ps.idx + 1} / ${ps.deck.length} 题</b><div style="font-size:11.5px;color:#9e86b0">连击 🔥 ${ps.streak}</div></div>
-          <div class="pkSide right"><span class="pkTimer" id="liveTimer">${ps.mode === "time" ? ((Date.now() - ps.startAt) / 1000).toFixed(1) + "s" : `正确 ${ps.right}`}</span></div>
+        <div class="hudBar">
+          <div class="hudPlayer"><b>题目进度</b><strong>${ps.idx + 1}/${ps.deck.length}</strong></div>
+          <div class="hudMid"><div class="tClock" id="liveTimer">${ps.mode === "time" ? ((Date.now() - ps.startAt) / 1000).toFixed(1) + "s" : `🔥 ${ps.streak}`}</div><div class="tStep">${ps.mode === "time" ? "用时" : "连击"}</div></div>
+          <div class="hudPlayer right"><b>已答对</b><strong>${ps.right}</strong></div>
         </div>
       `}
 
-      <div class="card">
-        <div class="quizPrompt">
-          <div class="qTag">${esc(q.promptTag)}</div>
-          <div class="qMain">${esc(q.prompt)}</div>
-          ${q.dir === "e2c" ? `<button class="speakBtn" id="btnSpeak">🔊 听发音</button>` : ""}
+      <div class="pkArena ${ps.mode === "pk" ? "" : "solo"}">
+        ${ps.mode === "pk" ? `
+          <div class="meterCol me">
+            <div class="meterNum" id="myScore">${ps.myScore}</div>
+            <div class="meterTrack"><div class="meterFill" id="myBar" style="height:${myPct}%"></div></div>
+            <div class="meterTag">我</div>
+          </div>
+        ` : ""}
+
+        <div class="pkCenterCol">
+          <div class="promptCard">
+            <div class="promptTag">${esc(q.promptTag)} · ${q.dir === "e2c" ? "看英文选汉语" : "看汉语选单词"}</div>
+            <div class="promptWord">${esc(q.prompt)}</div>
+          </div>
+
+          <div class="optGrid" id="optWrap">
+            ${q.opts.map((opt, i) => `<button class="optBtn" data-i="${i}">${esc(opt)}</button>`).join("")}
+          </div>
         </div>
-        <div class="optGrid" id="optWrap">
-          ${q.opts.map((opt, i) => `<button class="optBtn" data-i="${i}">${esc(opt)}</button>`).join("")}
-        </div>
-        <div class="fbBox" id="fbBox"></div>
+
+        ${ps.mode === "pk" ? `
+          <div class="meterCol rival">
+            <div class="meterNum" id="rvScore">${ps.rivalScore}</div>
+            <div class="meterTrack"><div class="meterFill" id="rvBar" style="height:${rvPct}%"></div></div>
+            <div class="meterTag">敌</div>
+          </div>
+        ` : ""}
       </div>
     `;
-
-    if (q.dir === "e2c") {
-      $("#btnSpeak").onclick = () => speakWord(q.item.w);
-      if (V2.autoSpeak) speakWord(q.item.w);
-    }
 
     if (ps.mode === "pk") {
       const rv = ps.rival;
@@ -363,8 +379,6 @@
       ps.rivalTimer = setTimeout(() => {
         if (!playState || playState.idx !== ps.idx) return;
         ps.rivalAnswered = true;
-        const talk = $("#rvTalk");
-        if (talk) talk.textContent = "已交卷！";
       }, delay);
     }
 
@@ -381,48 +395,49 @@
     const ok = choice === q.ans;
     ps.records.push({ q, choice, ok });
 
-    const btns = $("#optWrap").querySelectorAll(".optBtn");
-    btns.forEach((b, i) => {
+    $("#optWrap").querySelectorAll(".optBtn").forEach((b, i) => {
       b.disabled = true;
       if (i === q.ans) b.classList.add("right");
       else if (i === choice && !ok) b.classList.add("wrong");
     });
 
     if (ok) {
-      ps.right++;
-      ps.streak++;
-      ps.maxStreak = Math.max(ps.maxStreak, ps.streak);
-      if (ROOT.wrong[q.item.w] > 0) {
-        ROOT.wrong[q.item.w]--;
-        if (ROOT.wrong[q.item.w] <= 0) delete ROOT.wrong[q.item.w];
-      }
+      ps.right++; ps.streak++; ps.maxStreak = Math.max(ps.maxStreak, ps.streak);
+      if (ROOT.wrong[q.item.w] > 0) { ROOT.wrong[q.item.w]--; if (ROOT.wrong[q.item.w] <= 0) delete ROOT.wrong[q.item.w]; }
     } else {
-      ps.streak = 0;
-      ROOT.wrong[q.item.w] = (ROOT.wrong[q.item.w] || 0) + 1;
+      ps.streak = 0; ROOT.wrong[q.item.w] = (ROOT.wrong[q.item.w] || 0) + 1;
     }
     saveRoot();
 
+    let gained = 0;
     if (ps.mode === "pk") {
-      if (ok) ps.myScore += ps.rivalAnswered ? 12 : 16;
+      if (ok) { gained = ps.rivalAnswered ? 12 : 16; ps.myScore += gained; }
       if (ps.rivalRight) ps.rivalScore += ps.rivalAnswered ? 16 : 12;
-      const ms = $("#myScore"), rs = $("#rvScore"), rt = $("#rvTalk");
+      const ms = $("#myScore"), rs = $("#rvScore"), mb = $("#myBar"), rb = $("#rvBar");
       if (ms) ms.textContent = ps.myScore;
       if (rs) rs.textContent = ps.rivalScore;
-      if (rt) rt.textContent = ps.rivalRight ? "对手答对了" : "对手答错了！";
+      if (mb) { mb.style.height = `${Math.min(100, Math.round((ps.myScore / 160) * 100))}%`; if (ok) mb.classList.add("pulse"); }
+      if (rb) { rb.style.height = `${Math.min(100, Math.round((ps.rivalScore / 160) * 100))}%`; if (ps.rivalRight) rb.classList.add("pulse"); }
+    } else if (ok) {
+      gained = 10;
     }
 
-    const fb = $("#fbBox");
-    fb.className = `fbBox show ${ok ? "ok" : "no"}`;
-    fb.innerHTML = ok
-      ? `✅ 正确！`
-      : `❌ 选错了 · 正确：${esc(q.opts[q.ans])}`;
+    // 答对直接在正确选项按钮上跳出加分，极速自动下一题
+    if (ok && gained > 0) {
+      const rightBtn = $("#optWrap").querySelector(`[data-i="${choice}"]`);
+      if (rightBtn) {
+        const pop = document.createElement("span");
+        pop.className = "popScore";
+        pop.textContent = `+${gained}`;
+        rightBtn.appendChild(pop);
+      }
+    }
 
-    // 点完显示对错后自动进入下一题，最后结算页集中复盘
     ps.nextTimer = setTimeout(() => {
       if (!playState || playState.idx !== ps.idx) return;
       ps.idx++;
       renderQuestion();
-    }, ok ? 550 : 850);
+    }, ok ? 380 : 650);
   }
 
   function renderDone() {
@@ -432,25 +447,21 @@
     const total = ps.deck.length;
     const acc = Math.round(ps.right / total * 100);
 
-    // 同步今日进度给学习星球
     ROOT.daily.date = todayStr();
     ROOT.daily.t1 = true;
     if (acc >= 80) ROOT.daily.t2 = true;
 
-    let coins = Math.max(4, ps.right * 2);
-    let tickets = 0;
-    let headline = acc >= 80 ? "🎉 单词掌握得很稳！" : "💪 继续加油，错词已收录！";
+    let coins = Math.max(4, ps.right * 2), tickets = 0;
+    let headline = acc >= 80 ? "表现很棒" : "继续加油";
 
     if (ps.mode === "pk") {
       V2.pkStats.total++;
       if (ps.myScore >= ps.rivalScore) {
-        V2.pkStats.win++;
-        coins = ps.rival.reward;
-        if (acc >= 80) tickets = 1;
-        headline = `🏆 战胜了 ${ps.rival.name}！`;
+        V2.pkStats.win++; coins = ps.rival.reward; if (acc >= 80) tickets = 1;
+        headline = `战胜了 ${ps.rival.name}`;
       } else {
         coins = Math.round(ps.rival.reward * 0.5);
-        headline = `⚔️ 惜败给 ${ps.rival.name}，再来一局！`;
+        headline = `惜败给 ${ps.rival.name}`;
       }
     } else if (ps.mode === "time") {
       if (!V2.ranksByBook[ps.book]) V2.ranksByBook[ps.book] = [];
@@ -458,46 +469,44 @@
       V2.ranksByBook[ps.book].sort((a, b) => (b.right / b.total) - (a.right / a.total) || a.sec - b.sec);
       V2.ranksByBook[ps.book] = V2.ranksByBook[ps.book].slice(0, 10);
       if (acc >= 90) tickets = 1;
-      headline = `⏱️ ${ps.book} 冲刺完成！用时 ${elapsed.toFixed(1)} 秒`;
+      headline = `${ps.book} 冲刺完成`;
     }
-
     saveRoot();
     addReward(coins, tickets);
 
     const wrongRecs = ps.records.filter(r => !r.ok);
     const rightRecs = ps.records.filter(r => r.ok);
     const renderRec = (r, isWrong) => `
-      <div class="revItem ${isWrong ? "wrong" : "right"}">
+      <div class="revRow ${isWrong ? "wrong" : "right"}">
         <div class="revBody">
-          <div><b>${esc(r.q.item.w)}</b>　<span style="color:#7d5e96">${esc(r.q.item.zh)}</span> ${r.q.item.e || ""}</div>
+          <div><span class="rw">${esc(r.q.item.w)}</span><span class="rz">${esc(r.q.item.zh)}</span></div>
           <small>${esc(r.q.item.book)} · ${esc(r.q.item.unitNum)}${isWrong ? ` · 你选了「${esc(r.q.opts[r.choice])}」` : ""}</small>
         </div>
-        <button class="speakBtn" data-say="${esc(r.q.item.w)}" style="margin-top:0">🔊</button>
       </div>
     `;
 
     $("#sc-play").innerHTML = `
-      <div class="card heroCard" style="text-align:center">
-        <div style="font-size:40px;margin-bottom:6px">${acc >= 80 ? "🏆" : "🌟"}</div>
-        <h2 style="font-size:19px;color:#744594;margin-bottom:6px">${headline}</h2>
-        <p style="font-size:13px;color:#8f76a3;margin-bottom:14px">
-          ${ps.mode === "pk" ? `最终比分：我 ${ps.myScore} 分 vs ${ps.rival.name} ${ps.rivalScore} 分` : `本轮用时 ${elapsed.toFixed(1)} 秒 · 最高连击 ${ps.maxStreak}`}
+      <div class="panel" style="text-align:center">
+        <div style="font-size:36px;margin-bottom:4px">${acc >= 80 ? "🏆" : "🌟"}</div>
+        <h2 style="font-size:19px;font-weight:800;color:var(--ink)">${headline}</h2>
+        <p style="font-size:13px;color:var(--ink-2);margin-top:4px">
+          ${ps.mode === "pk" ? `最终比分：我 ${ps.myScore} 分 vs ${ps.rival.name} ${ps.rivalScore} 分` : `用时 ${elapsed.toFixed(1)} 秒 · 最高连击 ${ps.maxStreak}`}
         </p>
-        <div class="heroStats">
-          <div class="hStat"><b>${ps.right}/${total}</b><span>答对题数</span></div>
-          <div class="hStat"><b>${acc}%</b><span>正确率</span></div>
-          <div class="hStat"><b>+${coins}🪙${tickets ? ` +${tickets}🎟️` : ""}</b><span>获得奖励</span></div>
+        <div class="kpiGrid">
+          <div class="kpi"><b>${ps.right}/${total}</b><span>答对题数</span></div>
+          <div class="kpi"><b>${acc}%</b><span>正确率</span></div>
+          <div class="kpi"><b>+${coins}🪙</b><span>获得金币</span></div>
         </div>
-        <div style="display:flex;gap:10px">
-          <button class="btn ghost" id="btnBackHub">返回大厅</button>
-          <button class="btn" id="btnReplay">再来一轮</button>
+        <div class="btnRow">
+          <button class="btnGhost" id="btnBackHub">返回大厅</button>
+          <button class="btnPrimary" id="btnReplay">再来一轮</button>
         </div>
       </div>
 
-      <div class="card">
-        <div class="secTitle" style="margin-top:0">📝 本轮单词复盘与解析 <small>错 ${wrongRecs.length} · 对 ${rightRecs.length}</small></div>
-        ${wrongRecs.length ? wrongRecs.map(r => renderRec(r, true)).join("") : `<div class="badge green" style="margin-bottom:10px">🎉 全部答对，零失误！</div>`}
-        ${rightRecs.length ? `<details ${wrongRecs.length ? "" : "open"} style="margin-top:6px"><summary style="cursor:pointer;font-size:13px;font-weight:800;color:#8c4fa8;padding:4px 0">查看答对的 ${rightRecs.length} 个单词 ▾</summary><div style="margin-top:8px">${rightRecs.map(r => renderRec(r, false)).join("")}</div></details>` : ""}
+      <div class="panel">
+        <div class="panelHead"><h3>📝 本轮单词复盘与解析</h3><span>错 ${wrongRecs.length} · 对 ${rightRecs.length}</span></div>
+        ${wrongRecs.length ? wrongRecs.map(r => renderRec(r, true)).join("") : `<div style="text-align:center;color:var(--ok);font-size:13px;font-weight:800;padding:6px 0 10px">🎉 全部答对，零失误！</div>`}
+        ${rightRecs.length ? `<details ${wrongRecs.length ? "" : "open"} style="margin-top:6px"><summary style="cursor:pointer;font-size:13px;font-weight:700;color:var(--ink-2);padding:4px 0">展开答对的 ${rightRecs.length} 个单词 ▾</summary><div style="margin-top:8px">${rightRecs.map(r => renderRec(r, false)).join("")}</div></details>` : ""}
       </div>
     `;
 
@@ -506,12 +515,9 @@
     $("#sc-play").querySelectorAll("[data-say]").forEach(b => b.onclick = () => speakWord(b.dataset.say));
   }
 
-  /* ---- 全局事件与 SW ---- */
   $("#backBtn").onclick = () => showScreen("hub");
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) stopSpeak();
-    else paintWallet();
-  });
+  $("#bookSheet").onclick = e => { if (e.target.id === "bookSheet") closeBookSheet(); };
+  document.addEventListener("visibilitychange", () => { if (document.hidden) stopSpeak(); else paintWallet(); });
   window.addEventListener("storage", paintWallet);
 
   if (navigator.serviceWorker) {
@@ -525,8 +531,7 @@
     });
   }
 
-  window.__enV2 = { BOOKS, BOOK_MAP, showScreen, startSession, loadWallet, stopSpeak, ROOT };
-
+  window.__enV2 = { BOOKS, BOOK_MAP, showScreen, openBookSheet, startSession, loadWallet, stopSpeak, ROOT };
   paintWallet();
   renderHub();
 })();
