@@ -6,3 +6,4 @@ pet-pics/
 !audio/*.mp3
 node_modules/
 .venv/
+_archive_v1/

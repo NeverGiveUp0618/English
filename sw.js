@@ -1,59 +1,55 @@
-/* 魔法英语乐园 Service Worker —— 每次发版必须 bump CACHE 版本号
- *
- * ⚠️⚠️ 2026-09-15：原来是 stale-while-revalidate（`return fallback || fresh`）——
- *   先把缓存端上去、后台再悄悄更新，于是**打开的当次永远是上一版，刷第二次才新**。
- *   自己开发时天天刷所以没感觉；孩子隔几天打开、或把链接发给别人，看到的就是旧内容。
- *   改成「网络优先，但不干等」。另外预缓存改逐个 add 兜底、离线回退加 ignoreSearch。
- *
- * ⭐ 唯独 mp3 仍走缓存优先：657 条预合成发音内容基本不变，网络优先会拖慢跟读、白耗流量。
- *    改了 data.js 重跑 gen_audio.py 之后，bump 一次 CACHE 名即可整体换掉。
- */
-const CACHE = "magic-english-v68";
-const CORE = ["./", "./index.html", "./data.js", "./reading.js", "./app.js", "./manifest.json", "./audio/manifest.js", "./audio/baibai/manifest.js", "./assets/baibai-base.png"];
-const TIMEOUT = 1500;
-const isAudio = url => /\.mp3$/i.test(new URL(url).pathname);
+const CACHE = "english-wordpk-v69";
+const CORE = [
+  "./",
+  "./index.html",
+  "./data.js?v=69",
+  "./audio/manifest.js?v=69",
+  "./v2-app.js?v=69",
+  "./manifest.json"
+];
 
-self.addEventListener("install", e => e.waitUntil(
-  caches.open(CACHE).then(c => Promise.all(CORE.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting())
-));
+self.addEventListener("install", e => {
+  e.waitUntil(
+    caches.open(CACHE).then(c =>
+      Promise.all(CORE.map(u => c.add(u).catch(() => {})))
+    ).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener("activate", e => {
+  e.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
+    ).then(() => self.clients.claim())
+  );
+});
 
 self.addEventListener("fetch", e => {
-  if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
-  if (isAudio(e.request.url)) {
-    e.respondWith(caches.open(CACHE).then(async c => {
-      const hit = await c.match(e.request, { ignoreSearch: true });
-      return hit || fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; });
-    }));
+  if (e.request.method !== "GET") return;
+  const url = new URL(e.request.url);
+  if (url.origin !== self.location.origin) return;
+  // 发音 mp3 走缓存优先，核心页走网络优先
+  if (url.pathname.includes("/audio/") && url.pathname.endsWith(".mp3")) {
+    e.respondWith(
+      caches.match(e.request).then(r => r || fetch(e.request).then(res => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
+        }
+        return res;
+      }))
+    );
     return;
   }
-  e.respondWith(netFirstButDontHang(e.request));
+  e.respondWith(
+    fetch(e.request).then(res => {
+      if (res && res.ok) {
+        const copy = res.clone();
+        caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {});
+      }
+      return res;
+    }).catch(() =>
+      caches.match(e.request, { ignoreSearch: true }).then(r => r || caches.match("./index.html"))
+    )
+  );
 });
-self.addEventListener("activate", e => e.waitUntil(
-  caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())
-));
-
-/* 网络优先，但不干等：先走网络保证新鲜；超过 TIMEOUT 还没回来，就先拿缓存顶上（秒开），
-   网络回来照样写缓存。离线时回退缓存，并且 ignoreSearch —— 否则换了 ?v= 版本号就全部落空。 */
-function netFirstButDontHang(req) {
-  return new Promise(resolve => {
-    let settled = false;
-    const give = res => { if (!settled && res) { settled = true; resolve(res); } };
-
-    const timer = setTimeout(() => {
-      if (settled) return;
-      caches.match(req, { ignoreSearch: true }).then(give);   // 没缓存就继续等网络
-    }, TIMEOUT);
-
-    fetch(req).then(res => {
-      clearTimeout(timer);
-      const copy = res.clone();
-      caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
-      give(res);
-    }).catch(async () => {
-      clearTimeout(timer);
-      const hit = await caches.match(req, { ignoreSearch: true })
-        || (req.mode === "navigate" ? await caches.match("./index.html") : null);
-      give(hit || new Response("", { status: 504, statusText: "offline" }));
-    });
-  });
-}
