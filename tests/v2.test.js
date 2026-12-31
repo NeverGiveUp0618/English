@@ -14,8 +14,8 @@ function ok(cond, msg) {
   else { fail++; console.error("FAIL:", msg); }
 }
 
-ok(html.includes('v2-app.js?v=75') && html.includes('data.js?v=75'), "index.html 引入 ?v=75 脚本");
-ok(swJs.includes('english-wordpk-v75') && swJs.includes('./v2-app.js?v=75'), "sw.js 版本与预缓存一致");
+ok(html.includes('v2-app.js?v=76') && html.includes('data.js?v=76'), "index.html 引入 ?v=76 脚本");
+ok(swJs.includes('english-wordpk-v76') && swJs.includes('./v2-app.js?v=76'), "sw.js 版本与预缓存一致");
 ok(html.includes("#ffe8f3") && html.includes("#ff8dbd"), "保留粉紫少女风主题色");
 ok(!html.includes("audio/manifest.js"), "已移除音频依赖，专注高速刷词");
 
@@ -84,7 +84,8 @@ for (let i = 0; i < 10; i++) {
 }
 ok(document.querySelector("#sc-play").textContent.includes("四上 冲刺完成"), "计时赛结算正常");
 document.querySelector("#btnBackHub").click();
-ok(document.querySelector("#sc-hub").textContent.includes("29 人在榜"), "排行榜含 28 位同学+自己共 29 人");
+ok(document.querySelector("#sc-hub").textContent.includes("29人在榜"), "排行榜含 28 位同学+自己共 29 人");
+ok(document.querySelector("#sc-hub").textContent.includes("人在线"), "排行榜展示当日在线人数与每日更新");
 ok(document.querySelector("#sc-hub").textContent.includes("我的排名：第"), "排行榜高亮显示我的排名位置");
 
 // 旧版存档完整保留
