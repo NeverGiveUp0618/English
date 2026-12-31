@@ -170,6 +170,7 @@
 
   function pushCloudSync() {
     if (typeof fetch !== "function") return;
+    if (localStorage.getItem("familyDeviceRole_v1") === "parent") return;
     try {
       const code = getSyncCode();
       const wrongList = [];
