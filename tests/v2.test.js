@@ -14,8 +14,8 @@ function ok(cond, msg) {
   else { fail++; console.error("FAIL:", msg); }
 }
 
-ok(html.includes('v2-app.js?v=78') && html.includes('data.js?v=78'), "index.html 引入 ?v=78 脚本");
-ok(swJs.includes('english-wordpk-v78') && swJs.includes('./v2-app.js?v=78'), "sw.js 版本与预缓存一致");
+ok(html.includes('v2-app.js?v=79') && html.includes('data.js?v=79'), "index.html 引入 ?v=79 脚本");
+ok(swJs.includes('english-wordpk-v79') && swJs.includes('./v2-app.js?v=79'), "sw.js 版本与预缓存一致");
 ok(html.includes("#ffe8f3") && html.includes("#ff8dbd"), "保留粉紫少女风主题色");
 ok(!html.includes("audio/manifest.js"), "已移除音频依赖，专注高速刷词");
 
@@ -87,6 +87,14 @@ document.querySelector("#btnBackHub").click();
 ok(document.querySelector("#sc-hub").textContent.includes("29人在榜"), "排行榜含 28 位同学+自己共 29 人");
 ok(document.querySelector("#sc-hub").textContent.includes("人在线"), "排行榜展示当日在线人数与每日更新");
 ok(document.querySelector("#sc-hub").textContent.includes("我的排名：第"), "排行榜高亮显示我的排名位置");
+
+// 英语真卷错题小包（12题）与段位系统
+ok(api.EXAM_WRONGS && api.EXAM_WRONGS.length === 12, "英语试卷错题包 12 题完整");
+ok(api.getRankInfo().cur && api.getRankInfo().cur.name, "英语段位徽章正常");
+document.querySelector("#btnExamWrong").click();
+ok(document.querySelector("#sc-play").textContent.includes("英语真卷"), "英语试卷错题进入答题页");
+document.querySelectorAll("#optWrap .optBtn")[0].click();
+ok(document.querySelector("#examFb").textContent.includes("💡"), "英语试卷错题答完展示中文解析");
 
 // 旧版存档完整保留
 const saved = JSON.parse(window.localStorage.getItem("magicEnglish_v1"));

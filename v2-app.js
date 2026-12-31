@@ -147,6 +147,31 @@
     return { rows, myRank: myIdx >= 0 ? myIdx + 1 : null, totalUsers: rows.length, myBest, onlineCnt, dayLabel: todayK.slice(5) };
   }
 
+  /* 12 道来自孩子 4 张真实英语试卷拍图的扣分原题（连对 2 次清零） */
+  const EXAM_WRONGS = [
+    { id: "ew_01", exam: "英语真卷·选词填空", q: "Tom is my ____ friend. We are in Dongchen school.", opts: ["best", "with", "his", "always"], ans: 0, tip: "my best friend＝我最好的朋友（真卷原题曾错选 with）。" },
+    { id: "ew_02", exam: "英语真卷·选词填空", q: "We ____ play together after class.", opts: ["always", "with", "best", "Chinese"], ans: 0, tip: "always＝总是，放在动词 play 前面（真卷曾错选 with）。" },
+    { id: "ew_03", exam: "英语真卷·选词填空", q: "He likes ____ very much.", opts: ["Chinese", "his", "with", "always"], ans: 0, tip: "like + 学科名词：他非常喜欢语文（Chinese）。" },
+    { id: "ew_04", exam: "英语真卷·选词填空", q: "And ____ English is also really good.", opts: ["his", "with", "always", "best"], ans: 0, tip: "his English＝他的英语（形容词性物主代词 + 名词）。" },
+    { id: "ew_05", exam: "英语真卷·选词填空", q: "He often helps me ____ English.", opts: ["with", "his", "always", "best"], ans: 0, tip: "固定搭配：help sb. with sth.（在某方面帮助某人）！" },
+    { id: "ew_06", exam: "英语真卷·阅读理解", q: "Ne Zha and Ao Bing are true friends because ____.", opts: ["they always help each other", "they are different", "they play together", "they are naughty"], ans: 0, tip: "回原文找末句：true friends can be different, but they always help each other。" },
+    { id: "ew_07", exam: "英语真卷·阅读理解", q: "The underlined word 'naughty' in 'He doesn't listen to his parents' means ____.", opts: ["顽皮的", "听话的", "积极的", "安静的"], ans: 0, tip: "结合下句「不听父母的话」，naughty＝顽皮的、淘气的。" },
+    { id: "ew_08", exam: "英语真卷·语法问答", q: "— ____ is this book?  — It's twenty yuan.", opts: ["How much", "How many", "How old", "What"], ans: 0, tip: "问价钱（twenty yuan）用 How much；问数量（boxes）才用 How many！" },
+    { id: "ew_09", exam: "英语真卷·语法问答", q: "— ____ boxes do we need?  — We need three boxes.", opts: ["How many", "How much", "Where", "Who"], ans: 0, tip: "可数名词复数 boxes 问「多少个」必须用 How many！" },
+    { id: "ew_10", exam: "英语真卷·方位介词", q: "The ball is ____ the desk.（在桌子下面）", opts: ["under", "in", "on", "near"], ans: 0, tip: "under＝在……下面；in＝在……里面（真卷曾混选）。" },
+    { id: "ew_11", exam: "英语真卷·阅读定位", q: "Xinxin is six years old. She is a child. She is ____.", opts: ["short and thin", "tall and strong", "tall and thin", "short and fat"], ans: 0, tip: "回原文定位：She's short and thin（她又矮又瘦），别把 tall 看混！" },
+    { id: "ew_12", exam: "英语真卷·词汇短语", q: "On Children's Day, she gets a ____ from Mum and Dad.", opts: ["gift", "dinner", "note", "worker"], ans: 0, tip: "get a gift＝收到一份礼物；office worker＝办公室职员。" }
+  ];
+
+  const RANKS = [
+    { min: 0,  name: "青铜学徒", icon: "🌱" },
+    { min: 6,  name: "白银能手", icon: "🥈" },
+    { min: 14, name: "黄金达人", icon: "🥇" },
+    { min: 26, name: "钻石学霸", icon: "💎" },
+    { min: 42, name: "英语小状元", icon: "👑" },
+    { min: 65, name: "终极战神", icon: "🌟" }
+  ];
+
   function loadRoot() {
     let root = {};
     try { root = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {}; } catch (_) { root = {}; }
@@ -157,16 +182,49 @@
     if (!v.book || !BOOK_MAP[v.book]) v.book = BOOK_MAP["四上"] ? "四上" : BOOKS[0];
     if (!v.ranksByBook) v.ranksByBook = {};
     if (!v.pkStats) v.pkStats = { win: 0, total: 0 };
+    if (!v.examWrongState) v.examWrongState = {};
+    if (typeof v.lastRankIdx !== "number") v.lastRankIdx = 0;
     if (typeof v.autoSpeak !== "boolean") v.autoSpeak = true;
     if (!v.summary) v.summary = { total: 0, right: 0, rounds: 0 };
     if (!v.recentSessions) v.recentSessions = [];
     if (!v.todayLog || v.todayLog.date !== todayStr()) v.todayLog = { date: todayStr(), total: 0, right: 0, rounds: 0 };
+    EXAM_WRONGS.forEach(x => {
+      if (!v.examWrongState[x.id]) v.examWrongState[x.id] = { streak: 0, mastered: false };
+    });
     return root;
   }
 
   let ROOT = loadRoot();
   let V2 = ROOT.v2;
   const saveRoot = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(ROOT)); } catch (_) {} };
+
+  function getRankInfo() {
+    const masteredExam = EXAM_WRONGS.filter(x => V2.examWrongState[x.id] && V2.examWrongState[x.id].mastered).length;
+    const pts = (V2.pkStats.win || 0) * 2 + masteredExam;
+    let idx = 0;
+    for (let i = 0; i < RANKS.length; i++) if (pts >= RANKS[i].min) idx = i;
+    const next = RANKS[idx + 1] || null;
+    return { idx, pts, cur: RANKS[idx], next, need: next ? Math.max(0, next.min - pts) : 0 };
+  }
+  function fireConfetti() {
+    const wrap = $("#confetti");
+    if (!wrap) return;
+    const colors = ["#ff8dbd", "#a87cf0", "#5eb85d", "#f5b841", "#5bc0eb"];
+    wrap.innerHTML = Array.from({ length: 28 }, (_, i) => {
+      const left = Math.round(Math.random() * 96);
+      const delay = (Math.random() * 0.45).toFixed(2);
+      return `<i class="confPiece" style="left:${left}%;background:${colors[i % colors.length]};animation-delay:${delay}s"></i>`;
+    }).join("");
+    setTimeout(() => { if (wrap) wrap.innerHTML = ""; }, 2200);
+  }
+  function checkRankUp() {
+    const r = getRankInfo();
+    if (r.idx > (V2.lastRankIdx || 0)) {
+      V2.lastRankIdx = r.idx;
+      saveRoot();
+      fireConfetti();
+    }
+  }
 
   function pushCloudSync() {
     if (typeof fetch !== "function") return;
@@ -340,6 +398,8 @@
     const curUnitObj = units.find(u => u.id === selUnit);
     const pool = getWordsForSelection(book, selUnit);
     const wrongList = getWrongWordsInBook(book);
+    const examPending = EXAM_WRONGS.filter(x => !(V2.examWrongState[x.id] && V2.examWrongState[x.id].mastered));
+    const rank = getRankInfo();
     const lb = buildLeaderboard(book);
     const scopeText = curUnitObj ? `${curUnitObj.num} ${curUnitObj.zh} · ${pool.length} 词` : `全部 ${units.length} 个单元 · ${pool.length} 词`;
     const beatPct = lb.myRank ? Math.max(1, Math.round((1 - (lb.myRank - 1) / lb.totalUsers) * 100)) : 0;
@@ -381,6 +441,10 @@
           </div>
 
           <div class="panel" style="padding:18px 16px">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+              <span class="rankChip">${rank.cur.icon} ${rank.cur.name}${rank.next ? ` · 差 ${rank.need} 分升段` : " · 满级"}</span>
+              <span style="font-size:12px;color:var(--ink-3);font-weight:700">胜 ${V2.pkStats.win}/${V2.pkStats.total}</span>
+            </div>
             <button class="btnPrimary" id="btnStart" style="height:54px;font-size:17px;margin-bottom:14px">
               ${playMode === "pk" ? `⚔️ 匹配对手 · ${book} PK（10 题）` : `⏱️ 开始 ${book} 极速冲榜（10 题）`}
             </button>
@@ -397,7 +461,10 @@
                 <button class="${wordKind === "c2e" ? "on" : ""}" data-wk="c2e">汉 → 英</button>
               </div>
 
-              ${wrongList.length ? `<button class="btnGhost" id="btnWrongDrill" style="margin-top:12px">📕 重练本册错词（${wrongList.length} 词）</button>` : ""}
+              <button class="btnGhost" id="btnExamWrong" style="margin-top:12px">
+                📕 英语试卷错题（${examPending.length ? `剩 ${examPending.length}/${EXAM_WRONGS.length} 题` : "已全部清零 ✓"}）
+              </button>
+              ${wrongList.length ? `<button class="btnGhost" id="btnWrongDrill" style="margin-top:9px">🔁 重练本册错词（${wrongList.length} 词）</button>` : ""}
             </div>
           </div>
         </div>
@@ -419,8 +486,29 @@
     $("#sc-hub").querySelectorAll("[data-pm]").forEach(b => b.onclick = () => { playMode = b.dataset.pm; renderHub(); });
     $("#sc-hub").querySelectorAll("[data-wk]").forEach(b => b.onclick = () => { wordKind = b.dataset.wk; renderHub(); });
     $("#btnStart").onclick = () => startSession(false);
+    $("#btnExamWrong").onclick = startExamWrongSession;
     const wd = $("#btnWrongDrill");
     if (wd) wd.onclick = () => startSession(true);
+  }
+
+  function startExamWrongSession() {
+    const pending = EXAM_WRONGS.filter(x => !(V2.examWrongState[x.id] && V2.examWrongState[x.id].mastered));
+    const source = pending.length ? pending : EXAM_WRONGS;
+    const deck = shuffle(source).slice(0, Math.min(10, source.length)).map(item => {
+      const mixed = shuffle(item.opts.map((t, i) => ({ t, r: i === item.ans })));
+      return {
+        isExam: true,
+        item: { id: item.id, w: item.q, zh: item.opts[item.ans], book: item.exam, unitNum: "真卷错题" },
+        dir: "exam",
+        prompt: item.q,
+        promptTag: item.exam,
+        opts: mixed.map(x => x.t),
+        ans: mixed.findIndex(x => x.r),
+        tip: item.tip
+      };
+    });
+    showScreen("play", "📕 英语试卷错题");
+    launchPlay({ mode: "exam", book: V2.book, kindLabel: "试卷错题", rival: pickMatchedPeer(), deck });
   }
 
   function buildDeck(onlyWrong) {
@@ -551,13 +639,15 @@
 
         <div class="pkCenterCol">
           <div class="promptCard">
-            <div class="promptTag">${esc(q.promptTag)} · ${q.dir === "e2c" ? "看英文选汉语" : "看汉语选单词"}</div>
-            <div class="promptWord">${esc(q.prompt)}</div>
+            <div class="promptTag">${esc(q.promptTag)}${q.isExam ? "" : ` · ${q.dir === "e2c" ? "看英文选汉语" : "看汉语选单词"}`}</div>
+            <div class="promptWord ${q.isExam ? "sent" : ""}">${esc(q.prompt)}</div>
           </div>
 
-          <div class="optGrid" id="optWrap">
+          <div class="optGrid ${q.isExam ? "col1" : ""}" id="optWrap">
             ${q.opts.map((opt, i) => `<button class="optBtn" data-i="${i}">${esc(opt)}</button>`).join("")}
           </div>
+          <div id="examFb"></div>
+          <button class="btnPrimary" id="btnExamNext" style="display:none;margin-top:10px">${ps.idx + 1 < ps.deck.length ? "下一题 →" : "查看本轮复盘 →"}</button>
         </div>
 
         ${ps.mode === "pk" ? `
@@ -607,6 +697,26 @@
       else if (i === choice && !ok) b.classList.add("wrong");
     });
 
+    if (q.isExam) {
+      const st = V2.examWrongState[q.item.id] || (V2.examWrongState[q.item.id] = { streak: 0, mastered: false });
+      if (ok) {
+        ps.right++; ps.streak++; ps.maxStreak = Math.max(ps.maxStreak, ps.streak);
+        st.streak = (st.streak || 0) + 1;
+        if (st.streak >= 2) st.mastered = true;
+      } else {
+        ps.streak = 0; st.streak = 0; st.mastered = false;
+      }
+      saveRoot();
+      const ef = $("#examFb");
+      if (ef) ef.innerHTML = `<div class="examTip ${ok ? "ok" : "no"}"><b>${ok ? `✓ 回答正确！（连对 ${st.streak}/2）` : `✕ 正确答案：${esc(q.opts[q.ans])}`}</b><div style="margin-top:3px">💡 ${esc(q.tip || "")}</div></div>`;
+      const nb = $("#btnExamNext");
+      if (nb) {
+        nb.style.display = "flex";
+        nb.onclick = () => { ps.idx++; renderQuestion(); };
+      }
+      return;
+    }
+
     if (ok) {
       ps.right++; ps.streak++; ps.maxStreak = Math.max(ps.maxStreak, ps.streak);
       if (ROOT.wrong[q.item.w] > 0) { ROOT.wrong[q.item.w]--; if (ROOT.wrong[q.item.w] <= 0) delete ROOT.wrong[q.item.w]; }
@@ -617,7 +727,27 @@
 
     let gained = 0;
     if (ps.mode === "pk") {
-      if (ok) { gained = ps.rivalAnswered ? 12 : 16; ps.myScore += gained; }
+      if (q.isExam) {
+      const st = V2.examWrongState[q.item.id] || (V2.examWrongState[q.item.id] = { streak: 0, mastered: false });
+      if (ok) {
+        ps.right++; ps.streak++; ps.maxStreak = Math.max(ps.maxStreak, ps.streak);
+        st.streak = (st.streak || 0) + 1;
+        if (st.streak >= 2) st.mastered = true;
+      } else {
+        ps.streak = 0; st.streak = 0; st.mastered = false;
+      }
+      saveRoot();
+      const ef = $("#examFb");
+      if (ef) ef.innerHTML = `<div class="examTip ${ok ? "ok" : "no"}"><b>${ok ? `✓ 回答正确！（连对 ${st.streak}/2）` : `✕ 正确答案：${esc(q.opts[q.ans])}`}</b><div style="margin-top:3px">💡 ${esc(q.tip || "")}</div></div>`;
+      const nb = $("#btnExamNext");
+      if (nb) {
+        nb.style.display = "flex";
+        nb.onclick = () => { ps.idx++; renderQuestion(); };
+      }
+      return;
+    }
+
+    if (ok) { gained = ps.rivalAnswered ? 12 : 16; ps.myScore += gained; }
       if (ps.rivalRight) ps.rivalScore += ps.rivalAnswered ? 16 : 12;
       const ms = $("#myScore"), rs = $("#rvScore"), mb = $("#myBar"), rb = $("#rvBar"), st = $("#rvState");
       if (ms) ms.textContent = ps.myScore;
@@ -707,6 +837,7 @@
 
     saveRoot();
     addReward(coins, tickets);
+    checkRankUp();
     pushCloudSync();
 
     const rightRecs = ps.records.filter(r => r.ok);
@@ -745,7 +876,7 @@
     `;
 
     $("#btnBackHub").onclick = () => showScreen("hub");
-    $("#btnReplay").onclick = () => startSession(ps.mode === "wrong");
+    $("#btnReplay").onclick = () => ps.mode === "exam" ? startExamWrongSession() : startSession(ps.mode === "wrong");
     $("#sc-play").querySelectorAll("[data-say]").forEach(b => b.onclick = () => speakWord(b.dataset.say));
   }
 
@@ -765,7 +896,7 @@
     });
   }
 
-  window.__enV2 = { BOOKS, BOOK_MAP, showScreen, openBookSheet, startSession, loadWallet, stopSpeak, ROOT };
+  window.__enV2 = { BOOKS, BOOK_MAP, EXAM_WRONGS, getRankInfo, showScreen, openBookSheet, startSession, startExamWrongSession, loadWallet, stopSpeak, ROOT };
   paintWallet();
   renderHub();
 })();
